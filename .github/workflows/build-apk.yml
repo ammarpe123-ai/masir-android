@@ -1,10 +1,10 @@
-
 name: Build Masir APK
 
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches:
+      - main
 
 permissions:
   contents: read
@@ -21,7 +21,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p app/src/main/assets app/src/main/java/ir/masir/app app/src/main/res/drawable app/src/main/res/values
+
+          mkdir -p app/src/main/assets
+          mkdir -p app/src/main/java/ir/masir/app
+          mkdir -p app/src/main/res/drawable
+          mkdir -p app/src/main/res/values
+
           test -s AndroidManifest.xml
           test -s MainActivity.java
           test -s ReminderReceiver.java
@@ -30,16 +35,28 @@ jobs:
           test -s index.html
           test -s styles.xml
           test -s app_icon.png
+          test -s icon-192.png
+          test -s icon-512.png
+
           cp AndroidManifest.xml app/src/main/AndroidManifest.xml
+
           cp MainActivity.java BootReceiver.java ReminderReceiver.java ReminderScheduler.java app/src/main/java/ir/masir/app/
+
           cp index.html icon-192.png icon-512.png app/src/main/assets/
+
           cp styles.xml app/src/main/res/values/styles.xml
+
           cp app_icon.png app/src/main/res/drawable/app_icon.png
+
           cat > app/build.gradle <<'GRADLE'
-          plugins { id 'com.android.application' }
+          plugins {
+              id 'com.android.application'
+          }
+
           android {
               namespace 'ir.masir.app'
               compileSdk 35
+
               defaultConfig {
                   applicationId 'ir.masir.app'
                   minSdk 23
@@ -48,11 +65,13 @@ jobs:
                   versionName '1.3.0'
               }
           }
+
           dependencies {
               implementation 'androidx.webkit:webkit:1.12.1'
               implementation 'androidx.core:core:1.13.1'
           }
           GRADLE
+
           test -s settings.gradle
           test -s build.gradle
           test -s gradle.properties
@@ -68,18 +87,26 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      -       - name: Install Android SDK packages
+      - name: Install Android SDK packages
         shell: bash
         run: |
           set -e
+
           SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+
           SDKMANAGER="$(find "$SDK_ROOT" -type f -name sdkmanager -print -quit)"
+
           if [ -z "$SDKMANAGER" ]; then
             echo "sdkmanager not found in $SDK_ROOT"
             exit 1
           fi
+
           yes | "$SDKMANAGER" --licenses || true
-          "$SDKMANAGER" --install 'platforms;android-35' 'build-tools;35.0.0' 'platform-tools'
+
+          "$SDKMANAGER" --install \
+            'platforms;android-35' \
+            'build-tools;35.0.0' \
+            'platform-tools'
 
       - name: Build APK
         run: gradle --no-daemon assembleDebug
