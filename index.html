@@ -135,7 +135,7 @@ hr{opacity:.55}
  .app{padding:14px 12px calc(30px + env(safe-area-inset-bottom))}
  .top{margin:4px 2px 18px}.logo{width:46px;height:46px;border-radius:15px}
  .brand h1{font-size:21px}.date{max-width:130px;line-height:1.7}
- .nav{position:relative;top:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;gap:6px;padding:7px;border-radius:14px;margin-bottom:14px}.nav button{white-space:normal;min-height:42px;padding:9px 7px;line-height:1.5;text-align:center}
+ .nav{position:relative;top:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible;gap:6px;padding:7px;border-radius:14px;margin-bottom:14px}.nav button{white-space:normal;min-width:0;min-height:40px;padding:8px 5px;line-height:1.45;text-align:center;font-size:11px}.nav button.active{outline:2px solid #a78bfa55;outline-offset:1px}
  .nav button{padding:10px 12px;font-size:12px}
  .span8,.span4,.span6{grid-column:span 12}
  .card{padding:17px;border-radius:19px}
@@ -180,7 +180,7 @@ function load(){try{return normalizeData(JSON.parse(localStorage.getItem(KEY)||'
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));render();syncNativeReminders()}catch(e){alert('ذخیره‌سازی انجام نشد؛ فضای مرورگر ممکن است پر شده باشد. فوراً خروجی پشتیبان بگیر.')}}
 function fa(n){return new Intl.NumberFormat('fa-IR').format(n)}
 function pct(a,b){return b?Math.round(a/b*100):0}
-function showPage(p){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===p));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===p));if(p==='journal')loadJournal();if(p==='goals')renderGoals();if(p==='insights'){renderInsights();drawChart()}if(p==='week')renderWeekly();if(p==='priorities')renderPriorities();if(p==='focus')renderFocus();if(p==='projects')renderProjects()}
+function showPage(p){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===p));document.querySelectorAll('.nav button').forEach(x=>{const active=x.dataset.page===p;x.classList.toggle('active',active);if(active)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});if(p==='journal')loadJournal();if(p==='goals')renderGoals();if(p==='insights'){renderInsights();drawChart()}if(p==='week')renderWeekly();if(p==='priorities')renderPriorities();if(p==='focus')renderFocus();if(p==='projects')renderProjects()}
 document.getElementById('nav').addEventListener('click',e=>{let b=e.target.closest('button[data-page]');if(b)showPage(b.dataset.page)});
 function tasksFor(day){return state.tasks[day]||[]}
 function changeDay(delta){let d=new Date(selectedDay+'T12:00:00');d.setDate(d.getDate()+delta);selectedDay=localISO(d);renderDay()}
