@@ -3,27 +3,27 @@ import assert from 'node:assert/strict';
 
 const html = fs.readFileSync('index.html', 'utf8');
 const java = fs.readFileSync('MainActivity.java', 'utf8');
-const scriptMatch = html.match(/<script>([\\s\\S]*?)<\\/script>/);
-assert.ok(scriptMatch, 'Main application script must exist');
-new Function(scriptMatch[1]);
+const scriptStart = html.indexOf('<script>');
+const scriptEnd = html.indexOf('</script>', scriptStart);
+assert.ok(scriptStart >= 0 && scriptEnd > scriptStart, 'Main application script must exist');
+new Function(html.slice(scriptStart + 8, scriptEnd));
 console.log('PASS: application JavaScript parses');
 
-assert.match(html, /Content-Security-Policy/);
-assert.match(html, /connect-src 'none'/);
-assert.match(html, /frame-src 'none'/);
-assert.match(html, /object-src 'none'/);
+for (const directive of ["Content-Security-Policy", "connect-src 'none'", "frame-src 'none'", "object-src 'none'"]) {
+  assert.ok(html.includes(directive), 'Missing CSP directive: ' + directive);
+}
 console.log('PASS: restrictive content security policy is present');
 
-assert.doesNotMatch(java, /addJavascriptInterface|@JavascriptInterface/);
-assert.match(java, /WebViewCompat\\.addWebMessageListener/);
-assert.match(java, /WEB_MESSAGE_LISTENER/);
-assert.match(java, /Collections\\.singleton\\("https:\\/\\/appassets\\.androidplatform\\.net"\\)/);
-assert.match(java, /!isMainFrame/);
-assert.match(java, /appassets\\.androidplatform\\.net/);
+assert.ok(!java.includes('addJavascriptInterface') && !java.includes('@JavascriptInterface'));
+assert.ok(java.includes('WebViewCompat.addWebMessageListener'));
+assert.ok(java.includes('WEB_MESSAGE_LISTENER'));
+assert.ok(java.includes('Collections.singleton("https://appassets.androidplatform.net")'));
+assert.ok(java.includes('!isMainFrame'));
+assert.ok(java.includes('appassets.androidplatform.net'));
 console.log('PASS: native bridge is restricted to the trusted main-frame origin');
 
 const normalizerStart = html.indexOf('function fresh()');
-const normalizerEnd = html.indexOf('\\nfunction load()', normalizerStart);
+const normalizerEnd = html.indexOf('\nfunction load()', normalizerStart);
 assert.ok(normalizerStart >= 0 && normalizerEnd > normalizerStart);
 const normalizerSource = html.slice(normalizerStart, normalizerEnd);
 const buildNormalizer = new Function('crypto', 'todayISO', normalizerSource + '; return normalizeData;');
@@ -47,7 +47,7 @@ console.log('PASS: imported data is normalized, bounded, and legacy schema remai
 
 const escapeStart = html.indexOf('function esc(s)');
 assert.ok(escapeStart >= 0);
-const escapeEnd = html.indexOf('\\n', escapeStart);
+const escapeEnd = html.indexOf('\n', escapeStart);
 const escapeSource = html.slice(escapeStart, escapeEnd < 0 ? html.length : escapeEnd);
 const escapeHtml = new Function(escapeSource + '; return esc;')();
 assert.equal(escapeHtml('<img src=x onerror=alert(1)>'), '&lt;img src=x onerror=alert(1)&gt;');
