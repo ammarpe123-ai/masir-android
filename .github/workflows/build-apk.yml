@@ -12,6 +12,10 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
 
     steps:
       - name: Checkout source
@@ -39,19 +43,17 @@ jobs:
           test -s icon-512.png
 
           cp AndroidManifest.xml app/src/main/AndroidManifest.xml
-
           cp MainActivity.java BootReceiver.java ReminderReceiver.java ReminderScheduler.java app/src/main/java/ir/masir/app/
-
           cp index.html icon-192.png icon-512.png app/src/main/assets/
-
           cp styles.xml app/src/main/res/values/styles.xml
-
           cp app_icon.png app/src/main/res/drawable/app_icon.png
 
           cat > app/build.gradle <<'GRADLE'
           plugins {
               id 'com.android.application'
           }
+
+          def releaseStorePath = System.getenv('ANDROID_KEYSTORE_PATH')
 
           android {
               namespace 'ir.masir.app'
@@ -63,6 +65,26 @@ jobs:
                   targetSdk 32
                   versionCode 3
                   versionName '1.3.0'
+              }
+
+              signingConfigs {
+                  release {
+                      if (releaseStorePath != null) {
+                          storeFile file(releaseStorePath)
+                          storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                          keyAlias System.getenv('ANDROID_KEY_ALIAS')
+                          keyPassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                      }
+                  }
+              }
+
+              buildTypes {
+                  release {
+                      if (releaseStorePath != null) {
+                          signingConfig signingConfigs.release
+                      }
+                      minifyEnabled false
+                  }
               }
           }
 
@@ -91,32 +113,58 @@ jobs:
         shell: bash
         run: |
           set -e
-
           SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-
           SDKMANAGER="$(find "$SDK_ROOT" -type f -name sdkmanager -print -quit)"
-
           if [ -z "$SDKMANAGER" ]; then
             echo "sdkmanager not found in $SDK_ROOT"
             exit 1
           fi
-
           yes | "$SDKMANAGER" --licenses || true
-
-          "$SDKMANAGER" --install \
-            'platforms;android-35' \
-            'build-tools;35.0.0' \
-            'platform-tools'
+          "$SDKMANAGER" --install 'platforms;android-35' 'build-tools;35.0.0' 'platform-tools'
 
       - name: Run security and data integrity checks
         run: node quality-check.mjs
 
-      - name: Build APK
+      - name: Prepare persistent release signing key
+        if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          KEYSTORE_PATH="$RUNNER_TEMP/masir-release-signing.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH"
+          echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+          echo "Persistent release signing key prepared."
+
+      - name: Build debug APK
         run: gradle --no-daemon assembleDebug
 
-      - name: Upload APK
+      - name: Build signed release APK
+        if: ${{ env.ANDROID_KEYSTORE_PATH != '' }}
+        run: gradle --no-daemon assembleRelease
+
+      - name: Verify release APK signature
+        if: ${{ env.ANDROID_KEYSTORE_PATH != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          APKSIGNER="$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools" -type f -name apksigner -print | sort | tail -n 1)"
+          test -n "$APKSIGNER"
+          "$APKSIGNER" verify --verbose "$APK"
+
+      - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: masir-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Upload signed release APK
+        if: ${{ env.ANDROID_KEYSTORE_PATH != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: masir-release-apk
+          path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
