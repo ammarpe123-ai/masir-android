@@ -108,6 +108,9 @@ jobs:
             'build-tools;35.0.0' \
             'platform-tools'
 
+      - name: Run security and data integrity checks
+        run: node quality-check.mjs
+
       - name: Build APK
         run: gradle --no-daemon assembleDebug
 
