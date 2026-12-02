@@ -103,3 +103,84 @@ assert.ok(html.includes('id="exportPreImportBackup"'), 'Previous backup must be 
 assert.ok(html.includes("document.getElementById('exportPreImportBackup').onclick"), 'Previous backup export action must be wired');
 assert.ok(html.includes("localStorage.removeItem('masir_pre_import_backup_v1')"), 'Explicit full reset must remove the internal snapshot');
 console.log('PASS: previous restore snapshot can be exported and is removed by explicit full reset');
+
+
+// Characterization coverage for every persisted collection in schema 7.
+// These assertions intentionally document current normalization behavior before extraction.
+const collectionFixture = {
+  schemaVersion: 1,
+  created: '2026-01-02',
+  growthDismissed: ['one', 'one', 'two', 7],
+  tasks: {
+    '2026-01-02': [
+      { id: 'task_1', title: '  task title  ', time: '23:59', area: 'work', importance: 'high', urgency: 'high', done: true, created: 1234 },
+      { id: 'task_2', title: 'invalid time', time: '24:00', created: 1235 }
+    ],
+    invalid: [{ id: 'ignored', title: 'invalid date task' }]
+  },
+  goals: [{
+    id: 'goal_1', title: 'goal title', description: 'description', area: 'study',
+    priority: 'low', status: 'paused', current: 4, target: 10, unit: 'pages',
+    date: '2026-02-01', created: '2026-01-01',
+    milestones: [{ id: 'milestone_1', title: 'first', done: true }],
+    logs: [{ date: '2026-01-02', value: 4 }]
+  }],
+  habits: [{
+    id: 'habit_1', title: 'reading', area: 'study', weeklyTarget: 3,
+    logs: ['2026-01-02', '2026-01-02', 'invalid']
+  }],
+  projects: [{
+    id: 'project_1', title: 'project title', description: 'project description',
+    deadline: '2026-03-01', created: '2026-01-01',
+    milestones: [{ id: 'project_step_1', title: 'ship', due: '2026-02-01', done: false }]
+  }],
+  journals: { '2026-01-02': 'private note', invalid: 'drop me' },
+  history: { legacy: [{ date: '2026-01-02', value: 99 }] },
+  focusSessions: [{
+    id: 'focus_1', title: 'deep work', date: '2026-01-02',
+    durationSeconds: 1500, elapsedSeconds: 1200, completed: false, endedAt: 4567
+  }],
+  focusActive: { title: 'must not persist' },
+  unknownFutureField: 'must be ignored'
+};
+const collections = normalizeData(collectionFixture);
+assert.equal(collections.created, '2026-01-02');
+assert.deepEqual(collections.growthDismissed, ['one', 'two']);
+assert.equal(collections.tasks['2026-01-02'].length, 2);
+assert.equal(collections.tasks['2026-01-02'][0].title, 'task title');
+assert.equal(collections.tasks['2026-01-02'][0].time, '23:59');
+assert.equal(collections.tasks['2026-01-02'][0].done, true);
+assert.equal(collections.tasks['2026-01-02'][1].time, '');
+assert.equal(collections.tasks.invalid, undefined);
+assert.equal(collections.goals[0].status, 'paused');
+assert.equal(collections.goals[0].priority, 'low');
+assert.equal(collections.goals[0].milestones[0].done, true);
+assert.deepEqual(collections.goals[0].logs, [{ date: '2026-01-02', value: 4 }]);
+assert.equal(collections.habits[0].weeklyTarget, 3);
+assert.deepEqual(collections.habits[0].logs, ['2026-01-02']);
+assert.equal(collections.projects[0].milestones[0].due, '2026-02-01');
+assert.equal(collections.journals['2026-01-02'], 'private note');
+assert.equal(collections.journals.invalid, undefined);
+assert.deepEqual(Object.keys(collections.history), []);
+assert.equal(collections.focusSessions[0].elapsedSeconds, 1200);
+assert.equal(collections.focusSessions[0].completed, false);
+assert.equal(collections.focusActive, null);
+assert.equal(collections.unknownFutureField, undefined);
+console.log('PASS: schema 7 collections and legacy normalization behavior are characterized');
+
+const bounded = normalizeData({
+  tasks: { '2026-01-02': Array.from({ length: 105 }, (_, i) => ({ id: 't' + i, title: 'task ' + i })) },
+  goals: Array.from({ length: 305 }, (_, i) => ({ id: 'g' + i, title: 'goal ' + i, current: 0, target: 1 })),
+  habits: Array.from({ length: 305 }, (_, i) => ({ id: 'h' + i, title: 'habit ' + i })),
+  projects: Array.from({ length: 205 }, (_, i) => ({ id: 'p' + i, title: 'project ' + i })),
+  journals: Object.fromEntries(Array.from({ length: 1002 }, (_, i) => [
+    '2024-' + String(Math.floor(i / 28) + 1).padStart(2, '0') + '-' + String((i % 28) + 1).padStart(2, '0'),
+    'note'
+  ]))
+});
+assert.equal(bounded.tasks['2026-01-02'].length, 100);
+assert.equal(bounded.goals.length, 300);
+assert.equal(bounded.habits.length, 300);
+assert.equal(bounded.projects.length, 200);
+assert.ok(Object.keys(bounded.journals).length <= 1000);
+console.log('PASS: collection size limits are enforced');
