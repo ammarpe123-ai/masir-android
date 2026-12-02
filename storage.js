@@ -69,6 +69,11 @@
       const makeFresh = typeof config.fresh === 'function' ? config.fresh : fresh;
       function recoverInterruptedRestore() {
         const rollbackKey = config.rollbackKey || 'masir_restore_rollback_v1';
+        try {
+          if (config.storage.getItem(resetIntentKey) !== null) {
+            return { ok: true, recovered: false, resetPending: true };
+          }
+        } catch (error) { return { ok: false, error }; }
         let stageRaw;
         try { stageRaw = config.storage.getItem(rollbackKey); }
         catch (error) { return { ok: false, error }; }
@@ -109,6 +114,7 @@
         }
       }
       const snapshotKey = config.snapshotKey || 'masir_pre_import_backup_v1';
+      const resetIntentKey = config.resetIntentKey || 'masir_reset_intent_v1';
       function save(data, recoveryRequired) {
         if (recoveryRequired) return { ok: false, blocked: true, error: null };
         try {
@@ -195,8 +201,13 @@
       }
       function resetData() {
         const rollbackKey = config.rollbackKey || 'masir_restore_rollback_v1';
-        const keys = [rollbackKey, snapshotKey, config.key];
-        for (const key of keys) {
+        try {
+          config.storage.setItem(resetIntentKey, 'masir-reset-v1');
+          if (config.storage.getItem(resetIntentKey) !== 'masir-reset-v1') throw new Error('reset-intent-verification-failed');
+        } catch (error) {
+          return { ok: false, stage: 'prepare-reset', key: resetIntentKey, error };
+        }
+        for (const key of [rollbackKey, snapshotKey, config.key]) {
           try {
             if (typeof config.storage.removeItem !== 'function') throw new Error('removeItem-unavailable');
             config.storage.removeItem(key);
@@ -204,6 +215,12 @@
           } catch (error) {
             return { ok: false, stage: 'remove', key, error };
           }
+        }
+        try {
+          config.storage.removeItem(resetIntentKey);
+          if (config.storage.getItem(resetIntentKey) !== null) throw new Error('reset-intent-cleanup-verification-failed');
+        } catch (error) {
+          return { ok: false, stage: 'finish-reset', key: resetIntentKey, error };
         }
         return { ok: true, stage: 'reset' };
       }
