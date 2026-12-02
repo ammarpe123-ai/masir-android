@@ -33,11 +33,17 @@
         }
         if (Object.keys(raw.journals).length > Object.keys(normalized.journals).length) return true;
       }
+      if (raw.growthDismissed !== undefined &&
+          (!Array.isArray(raw.growthDismissed) || normalized.growthDismissed.length < raw.growthDismissed.length)) return true;
+      if (raw.history !== undefined && (!isObject(raw.history))) return true;
       const nested = [
         ['goals','milestones'],['goals','logs'],['habits','logs'],['projects','milestones']
       ];
       for (const [root, child] of nested) {
         if (!Array.isArray(raw[root])) continue;
+        for (const item of raw[root]) {
+          if (isObject(item) && item[child] !== undefined && !Array.isArray(item[child])) return true;
+        }
         const sourceCount = raw[root].reduce((sum, item) => sum + (isObject(item) && Array.isArray(item[child]) ? item[child].length : 0), 0);
         const keptCount = Array.isArray(normalized[root]) ? normalized[root].reduce((sum, item) => sum + (isObject(item) && Array.isArray(item[child]) ? item[child].length : 0), 0) : 0;
         if (keptCount < sourceCount) return true;
