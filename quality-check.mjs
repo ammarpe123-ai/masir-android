@@ -96,7 +96,7 @@ console.log('PASS: writes are blocked after storage corruption');
 assert.ok(html.includes("masir_pre_import_backup_v1"), 'Import must preserve a pre-import snapshot');
 assert.ok(html.includes('catch(backupError)'), 'Import must abort if its safety snapshot cannot be stored');
 assert.ok(html.includes('masir-recovery-raw-'), 'Raw corrupted data must have a dedicated export path');
-assert.ok(html.includes('storageRecoveryRequired=false;recoveryRawData=null;try{localStorage.removeItem'), 'Destructive reset must be explicit');
+assert.ok(html.includes('storageRecoveryRequired=false;recoveryRawData=null;try{localStorage.removeItem(KEY)'), 'Destructive reset must be explicit');
 console.log('PASS: restore requires a pre-import snapshot and raw recovery export is available');
 
 assert.ok(html.includes('id="exportPreImportBackup"'), 'Previous backup must be user-exportable');
