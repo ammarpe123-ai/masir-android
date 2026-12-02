@@ -177,31 +177,28 @@ const KEY='masir_private_v1';
 const localISO=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const todayISO=()=>localISO();
 let storageRecoveryRequired=false,recoveryRawData=null;
+const storagePersistence=window.MasirStorage.createPersistence({storage:localStorage,key:KEY});
 let state=load(), selectedDay=todayISO();
 const {fresh,safeText,safeId,safeDate,safeNumber,normalizeData}=window.MasirStorage.create({
  todayISO,
  randomUUID:()=>crypto.randomUUID()
 });
 function load(){
- let raw=null;
- try{
-  raw=localStorage.getItem(KEY);
-  if(raw===null)return normalizeData({});
-  return normalizeData(JSON.parse(raw));
- }catch(e){
-  storageRecoveryRequired=true;
-  recoveryRawData=raw;
+ const result=storagePersistence.load();
+ storageRecoveryRequired=result.recoveryRequired;
+ recoveryRawData=result.raw;
+ if(result.recoveryRequired){
   alert('مسیر نتوانست اطلاعات ذخیره‌شده را بخواند. برای جلوگیری از بازنویسی اطلاعات قبلی، ذخیره‌سازی موقتاً متوقف شد. از بخش تنظیمات، «خروجی پشتیبان» را برای نگهداری فایل خام بازیابی دریافت کن؛ سپس یک پشتیبان معتبر وارد کن. داده‌های قبلی را پاک نکن.');
-  return fresh();
  }
+ return result.data;
 }
 function save(){
- if(storageRecoveryRequired){
-  alert('ذخیره‌سازی متوقف است تا اطلاعات قبلی بازیابی یا به‌صورت آگاهانه پاک‌سازی شوند. ابتدا از داده خام خروجی بگیر.');
+ const result=storagePersistence.save(state,storageRecoveryRequired);
+ if(!result.ok){
+  alert(result.blocked?'ذخیره‌سازی متوقف است تا اطلاعات قبلی بازیابی یا به‌صورت آگاهانه پاک‌سازی شوند. ابتدا از داده خام خروجی بگیر.':'ذخیره‌سازی انجام نشد؛ فضای مرورگر ممکن است پر شده باشد. فوراً خروجی پشتیبان بگیر.');
   return false;
  }
- try{localStorage.setItem(KEY,JSON.stringify(state));render();syncNativeReminders();return true}
- catch(e){alert('ذخیره‌سازی انجام نشد؛ فضای مرورگر ممکن است پر شده باشد. فوراً خروجی پشتیبان بگیر.');return false}
+ render();syncNativeReminders();return true;
 }
 function fa(n){return new Intl.NumberFormat('fa-IR').format(n)}
 function pct(a,b){return b?Math.round(a/b*100):0}
