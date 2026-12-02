@@ -179,6 +179,45 @@ assert.equal(completedLoad.interruptedRestoreRecovered, true);
 assert.ok(JSON.parse(completedMap.get('masir_private_v1')).tasks.restored);
 assert.equal(completedMap.has('masir_restore_rollback_v1'), false);
 console.log('PASS: startup recovers an interrupted restore and cleans completed restore staging');
+// Fault injection: a failed rollback must leave the recovery journal for next launch.
+const faultMap = new Map([
+ ['masir_private_v1', JSON.stringify({schemaVersion:7,tasks:{new:[]},goals:[]})],
+ ['masir_pre_import_backup_v1', JSON.stringify({schemaVersion:7,tasks:{old:[]},goals:[]})],
+ ['masir_restore_rollback_v1', JSON.stringify({format:'masir-restore-transaction-v1',previousRaw:JSON.stringify({schemaVersion:7,tasks:{old:[]},goals:[]})})]
+]);
+let denyRestore = true;
+const faultStorage = {
+ getItem:key=>faultMap.has(key)?faultMap.get(key):null,
+ setItem(key,value) {
+  if(key==='masir_private_v1' && denyRestore) throw new Error('simulated quota exceeded');
+  faultMap.set(key,value);
+ },
+ removeItem:key=>faultMap.delete(key)
+};
+const faultEngine = storageApi.createPersistence({storage:faultStorage,key:'masir_private_v1',snapshotKey:'masir_pre_import_backup_v1'});
+const failedRecovery = faultEngine.load();
+assert.equal(failedRecovery.recoveryRequired,true);
+assert.equal(faultMap.has('masir_restore_rollback_v1'),true,'failed recovery must retain its journal');
+denyRestore = false;
+const retryRecovery = faultEngine.load();
+assert.equal(retryRecovery.recoveryRequired,false);
+assert.equal(retryRecovery.interruptedRestoreRecovered,true);
+assert.ok(JSON.parse(faultMap.get('masir_private_v1')).tasks.old);
+assert.equal(faultMap.has('masir_restore_rollback_v1'),false);
+const malformedJournalMap = new Map([
+ ['masir_private_v1', JSON.stringify({schemaVersion:7,tasks:{untouched:[]},goals:[]})],
+ ['masir_restore_rollback_v1','{invalid journal']
+]);
+const malformedJournalEngine = storageApi.createPersistence({storage:{
+ getItem:key=>malformedJournalMap.has(key)?malformedJournalMap.get(key):null,
+ setItem:(key,value)=>malformedJournalMap.set(key,value),
+ removeItem:key=>malformedJournalMap.delete(key)
+},key:'masir_private_v1'});
+const malformedJournalLoad = malformedJournalEngine.load();
+assert.equal(malformedJournalLoad.recoveryRequired,false);
+assert.ok(JSON.parse(malformedJournalMap.get('masir_private_v1')).tasks.untouched);
+assert.equal(malformedJournalMap.get('masir_restore_rollback_v1'),'{invalid journal');
+console.log('PASS: recovery journal survives quota failure and retries safely; malformed journal does not overwrite active data');
 console.log('PASS: snapshot restore validation, rollback, snapshot rotation, and invalid snapshot preservation');
 const restored = normalizeData({
   schemaVersion: 2,
