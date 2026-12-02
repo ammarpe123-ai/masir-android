@@ -172,8 +172,9 @@ assert.equal(saveCalls[1].blocked, true);
 console.log('PASS: writes are blocked after storage corruption');
 
 assert.ok(html.includes("masir_pre_import_backup_v1"), 'Import must preserve a pre-import snapshot');
-assert.ok(html.includes('catch(backupError)'), 'Import must abort if its safety snapshot cannot be stored');
-assert.ok(html.includes('masir-recovery-raw-'), 'Raw corrupted data must have a dedicated export path');
+assert.ok(html.includes('storagePersistence.importJSON(rawText,state)'), 'Import must use the storage engine transaction');
+assert.ok(storageSource.includes('stage: \'snapshot\''), 'Import must abort when its safety snapshot cannot be stored');
+assert.ok(html.includes('getRecoveryPayload(storageRecoveryRequired,recoveryRawData)'), 'Raw corrupted data must have a dedicated export path');
 assert.ok(html.includes('storageRecoveryRequired=false;recoveryRawData=null;try{localStorage.removeItem(KEY)'), 'Destructive reset must be explicit');
 console.log('PASS: restore requires a pre-import snapshot and raw recovery export is available');
 
