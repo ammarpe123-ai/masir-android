@@ -67,12 +67,43 @@
       }
       const normalize = typeof config.normalizeData === 'function' ? config.normalizeData : normalizeData;
       const makeFresh = typeof config.fresh === 'function' ? config.fresh : fresh;
+      function recoverInterruptedRestore() {
+        const rollbackKey = config.rollbackKey || 'masir_restore_rollback_v1';
+        let stageRaw;
+        try { stageRaw = config.storage.getItem(rollbackKey); }
+        catch (error) { return { ok: false, error }; }
+        if (stageRaw === null) return { ok: true, recovered: false };
+        let stage;
+        try { stage = JSON.parse(stageRaw); } catch (error) { return { ok: true, recovered: false }; }
+        if (!stage || stage.format !== 'masir-restore-transaction-v1' ||
+            !Object.prototype.hasOwnProperty.call(stage, 'previousRaw')) {
+          return { ok: true, recovered: false };
+        }
+        try {
+          const activeRaw = config.storage.getItem(config.key);
+          const snapshotRaw = config.storage.getItem(snapshotKey);
+          // Snapshot rotation is the commit marker. If it already contains the
+          // previous active value, the restore completed and only cleanup remains.
+          if (activeRaw !== snapshotRaw) {
+            if (stage.previousRaw === null) config.storage.removeItem(config.key);
+            else config.storage.setItem(config.key, stage.previousRaw);
+          }
+          config.storage.removeItem(rollbackKey);
+          return { ok: true, recovered: true };
+        } catch (error) {
+          return { ok: false, error };
+        }
+      }
       function load() {
         let raw = null;
         try {
+          const recovery = recoverInterruptedRestore();
+          if (!recovery.ok) throw recovery.error || new Error('restore-recovery-failed');
           raw = config.storage.getItem(config.key);
-          if (raw === null) return { data: normalize({}), recoveryRequired: false, raw: null, error: null };
-          return { data: normalize(JSON.parse(raw)), recoveryRequired: false, raw: null, error: null };
+          if (raw === null) return { data: normalize({}), recoveryRequired: false, raw: null, error: null,
+            interruptedRestoreRecovered: recovery.recovered };
+          return { data: normalize(JSON.parse(raw)), recoveryRequired: false, raw: null, error: null,
+            interruptedRestoreRecovered: recovery.recovered };
         } catch (error) {
           return { data: makeFresh(), recoveryRequired: true, raw, error };
         }
@@ -134,7 +165,7 @@
         try { previousRaw = config.storage.getItem(config.key); }
         catch (error) { return { ok: false, stage: 'read-current', error }; }
         const rollbackKey = config.rollbackKey || 'masir_restore_rollback_v1';
-        const rollbackValue = previousRaw === null ? JSON.stringify(currentData ?? makeFresh()) : previousRaw;
+        const rollbackValue = JSON.stringify({ format: 'masir-restore-transaction-v1', previousRaw });
         try { config.storage.setItem(rollbackKey, rollbackValue); }
         catch (error) { return { ok: false, stage: 'prepare-rollback', error }; }
         try { config.storage.setItem(config.key, JSON.stringify(parsed.data)); }
