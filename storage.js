@@ -71,7 +71,9 @@
         const rollbackKey = config.rollbackKey || 'masir_restore_rollback_v1';
         try {
           if (config.storage.getItem(resetIntentKey) !== null) {
-            return { ok: true, recovered: false, resetPending: true };
+            const resumedReset = resetData();
+            if (!resumedReset.ok) return { ok: false, error: resumedReset.error || new Error('reset-still-pending') };
+            return { ok: true, recovered: false, resetCompleted: true };
           }
         } catch (error) { return { ok: false, error }; }
         let stageRaw;
