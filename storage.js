@@ -193,10 +193,24 @@
         try { config.storage.removeItem(rollbackKey); } catch (cleanupError) {}
         return { ok: true, data: parsed.data, stage: 'restored', rollbackFailed: false };
       }
+      function resetData() {
+        const rollbackKey = config.rollbackKey || 'masir_restore_rollback_v1';
+        const keys = [rollbackKey, snapshotKey, config.key];
+        for (const key of keys) {
+          try {
+            if (typeof config.storage.removeItem !== 'function') throw new Error('removeItem-unavailable');
+            config.storage.removeItem(key);
+            if (config.storage.getItem(key) !== null) throw new Error('remove-verification-failed:' + key);
+          } catch (error) {
+            return { ok: false, stage: 'remove', key, error };
+          }
+        }
+        return { ok: true, stage: 'reset' };
+      }
       function getRecoveryPayload(recoveryRequired, raw) {
         return recoveryRequired && typeof raw === 'string' ? raw : null;
       }
-      return Object.freeze({ load, save, parseImport, importJSON, getSnapshot, restoreSnapshot, getRecoveryPayload });
+      return Object.freeze({ load, save, parseImport, importJSON, getSnapshot, restoreSnapshot, resetData, getRecoveryPayload });
     }
 
     return Object.freeze({ fresh, safeText, safeId, safeDate, safeNumber, normalizeData, createPersistence });
