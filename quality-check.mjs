@@ -474,3 +474,31 @@ for (const key of ['tasks','goals','habits','projects','journals','history','gro
 }
 assert.equal(emptyState.focusActive, null);
 console.log('PASS: schema 7 normalization is idempotent and fresh state satisfies the root data contract');
+
+const lossyRaw = {
+  schemaVersion: 7,
+  tasks: {
+    '2026-01-02': Array.from({ length: 101 }, (_, i) => ({ id: 'overflow_' + i, title: 'task ' + i })),
+    'bad-day': [{ id: 'bad_date_task', title: 'must remain recoverable' }]
+  },
+  goals: Array.from({ length: 301 }, (_, i) => ({ id: 'goal_' + i, title: 'goal ' + i, current: 0, target: 1 })),
+  habits: [{ id: 'bad_habit', title: 42 }],
+  projects: [],
+  journals: { 'not-a-date': 'preserve this journal', '2026-01-02': 42 },
+  focusSessions: [{ id: 'bad_focus', durationSeconds: -1, elapsedSeconds: 0 }]
+};
+const lossyNormalized = normalizeData(lossyRaw);
+assert.ok(lossyNormalized.__masirQuarantineV1, 'lossy normalization must attach a raw recovery payload');
+assert.equal(lossyNormalized.__masirQuarantineV1.version, 1);
+assert.equal(JSON.stringify(lossyNormalized.__masirQuarantineV1.raw), JSON.stringify(lossyRaw),
+  'quarantine must preserve the complete original payload without alteration');
+const quarantineRoundTrip = normalizeData(lossyNormalized);
+assert.equal(JSON.stringify(quarantineRoundTrip.__masirQuarantineV1), JSON.stringify(lossyNormalized.__masirQuarantineV1),
+  'quarantine payload must survive repeated normalization without nesting or mutation');
+const cleanNormalized = normalizeData({
+  schemaVersion: 7, tasks: {}, goals: [], habits: [], projects: [],
+  journals: {}, history: {}, focusSessions: [], growthDismissed: []
+});
+assert.equal(cleanNormalized.__masirQuarantineV1, undefined,
+  'clean schema 7 data must not receive an unnecessary raw duplicate');
+console.log('PASS: invalid and over-limit data is preserved in a stable raw quarantine payload');
