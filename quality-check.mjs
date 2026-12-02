@@ -340,7 +340,7 @@ for (const failedKey of ['masir_restore_rollback_v1','masir_pre_import_backup_v1
     assert.equal(h.map.has(key),false,'successful reset must remove '+key);
   }
   assert.equal(h.engine.load().recoveryRequired,false);
-  assert.deepEqual(h.engine.load().data.tasks,{});
+  assert.equal(Object.keys(h.engine.load().data.tasks).length,0);
 }
 console.log('PASS: reset stops on each failed key deletion, verifies removal, and cannot replay a stale restore journal after restart');
 
