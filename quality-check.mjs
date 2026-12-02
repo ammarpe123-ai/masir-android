@@ -108,8 +108,8 @@ console.log('PASS: import validation, legacy normalization, snapshot guard, comm
 
 // Snapshot restore tests: preserve current state, rotate the snapshot for undo, and rollback on failure.
 const restoreMap = new Map([
- ['masir_private_v1', JSON.stringify({schemaVersion:7,tasks:{current:[]},goals:[]})],
- ['masir_pre_import_backup_v1', JSON.stringify({schemaVersion:7,tasks:{previous:[]},goals:[]})]
+ ['masir_private_v1', JSON.stringify({schemaVersion:7,tasks:{'2026-12-01':[]},goals:[]})],
+ ['masir_pre_import_backup_v1', JSON.stringify({schemaVersion:7,tasks:{'2026-11-30':[]},goals:[]})]
 ]);
 let failRestoreWrite = false, failSnapshotRotation = false;
 const restoreStorage = {
@@ -131,8 +131,8 @@ assert.equal(restoreMap.get('masir_private_v1'), activeBeforeRestore);
 assert.ok(restoreMap.has('masir_pre_import_backup_v1'), 'failed restore must retain the original snapshot');
 const restoredResult = restoreEngine.restoreSnapshot({});
 assert.equal(restoredResult.ok, true);
-assert.equal(JSON.parse(restoreMap.get('masir_private_v1')).tasks.previous.length, 0);
-assert.equal(JSON.parse(restoreMap.get('masir_pre_import_backup_v1')).tasks.current.length, 0, 'previous active data becomes the next undo snapshot');
+assert.equal(JSON.parse(restoreMap.get('masir_private_v1')).tasks['2026-11-30'].length, 0);
+assert.equal(JSON.parse(restoreMap.get('masir_pre_import_backup_v1')).tasks['2026-12-01'].length, 0, 'previous active data becomes the next undo snapshot');
 assert.equal(restoreMap.has('masir_restore_rollback_v1'), false);
 const invalidSnapshotMap = new Map([['masir_pre_import_backup_v1','{broken']]);
 const invalidSnapshotEngine = storageApi.createPersistence({storage:{
