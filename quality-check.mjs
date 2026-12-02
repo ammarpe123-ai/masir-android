@@ -316,29 +316,29 @@ function makeResetHarness(failKey) {
   };
   return { map, engine: storageApi.createPersistence({storage:store,key:'masir_private_v1',snapshotKey:'masir_pre_import_backup_v1'}), store };
 }
-for (const failedKey of ['masir_restore_rollback_v1','masir_pre_import_backup_v1','masir_private_v1']) {
+for (const failedKey of ['masir_restore_rollback_v1','masir_pre_import_backup_v1','masir_private_v1','masir_reset_intent_v1']) {
   const h = makeResetHarness(failedKey);
   const result = h.engine.resetData();
   assert.equal(result.ok,false,'reset must report failed deletion: '+failedKey);
   assert.equal(result.key,failedKey);
-  assert.equal(h.map.has('masir_restore_rollback_v1'),false,'rollback journal must be removed before any later reset stage');
-  if (failedKey !== 'masir_restore_rollback_v1') {
-    assert.equal(h.map.has('masir_private_v1'),true,'active data must remain if an earlier stage fails');
-  }
+  assert.equal(h.map.get('masir_reset_intent_v1'),'masir-reset-v1','reset intent must remain until every deletion is verified');
   const afterRestart = h.engine.load();
   assert.equal(afterRestart.recoveryRequired,false);
   assert.equal(afterRestart.interruptedRestoreRecovered,false);
-  assert.ok(afterRestart.data.tasks.keep || afterRestart.data.tasks.resurrect || afterRestart.data.tasks.snapshot,
-    'restart must not resurrect stale rollback data or silently lose remaining active data');
+  assert.equal(afterRestart.data.tasks.resurrect,undefined,'pending reset must suppress replay of stale rollback data');
+  if (failedKey !== 'masir_private_v1' && failedKey !== 'masir_reset_intent_v1') {
+    assert.ok(afterRestart.data.tasks.keep,'active data must survive failures before active-key deletion');
+  }
 }
 {
   const h = makeResetHarness(null);
   const result = h.engine.resetData();
   assert.equal(result.ok,true);
-  assert.equal(h.map.has('masir_restore_rollback_v1'),false);
-  assert.equal(h.map.has('masir_pre_import_backup_v1'),false);
-  assert.equal(h.map.has('masir_private_v1'),false);
+  for (const key of ['masir_restore_rollback_v1','masir_pre_import_backup_v1','masir_private_v1','masir_reset_intent_v1']) {
+    assert.equal(h.map.has(key),false,'successful reset must remove '+key);
+  }
   assert.equal(h.engine.load().recoveryRequired,false);
+  assert.deepEqual(h.engine.load().data.tasks,{});
 }
 console.log('PASS: reset stops on each failed key deletion, verifies removal, and cannot replay a stale restore journal after restart');
 
