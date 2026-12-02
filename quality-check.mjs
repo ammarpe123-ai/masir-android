@@ -52,3 +52,49 @@ const escapeSource = html.slice(escapeStart, escapeEnd < 0 ? html.length : escap
 const escapeHtml = new Function(escapeSource + '; return esc;')();
 assert.equal(escapeHtml('<img src=x onerror=alert(1)>'), '&lt;img src=x onerror=alert(1)&gt;');
 console.log('PASS: user-controlled HTML text is escaped');
+
+const loadStart = html.indexOf('function load()');
+const loadEnd = html.indexOf('\\nfunction save()', loadStart);
+assert.ok(loadStart >= 0 && loadEnd > loadStart, 'Safe storage loader must exist');
+const loadSource = html.slice(loadStart, loadEnd);
+const buildLoader = new Function('localStorage', 'normalizeData', 'fresh', 'alert',
+  'let storageRecoveryRequired=false,recoveryRawData=null;' +
+  loadSource +
+  '; return {load, get blocked(){return storageRecoveryRequired}, get raw(){return recoveryRawData}};');
+const corruptLoader = buildLoader({getItem: () => '{broken-json'}, value: null},
+  value => value, () => ({fresh: true}), () => {});
+assert.deepEqual(corruptLoader.load(), {fresh: true});
+assert.equal(corruptLoader.blocked, true);
+assert.equal(corruptLoader.raw, '{broken-json}');
+const validLoader = buildLoader({getItem: () => '{"tasks":{},"goals":[]}'},
+  value => value, () => ({fresh: true}), () => {});
+assert.deepEqual(validLoader.load(), {tasks: {}, goals: []});
+assert.equal(validLoader.blocked, false);
+console.log('PASS: corrupt local data is preserved and writes can be blocked');
+
+const saveStart = html.indexOf('function save()');
+const saveEnd = html.indexOf('\\nfunction fa(', saveStart);
+assert.ok(saveStart >= 0 && saveEnd > saveStart, 'Guarded save function must exist');
+const saveSource = html.slice(saveStart, saveEnd);
+const buildSaver = new Function('localStorage', 'render', 'syncNativeReminders', 'alert',
+  'let storageRecoveryRequired=false; const state={safe:true};' +
+  saveSource +
+  '; return {save, block(){storageRecoveryRequired=true}};');
+let savedValue = null, renderCount = 0;
+const saver = buildSaver({setItem: (key, value) => { savedValue = {key, value}; }},
+  () => renderCount++, () => {}, () => {});
+assert.equal(saver.save(), true);
+assert.equal(savedValue.key, 'masir_private_v1');
+assert.deepEqual(JSON.parse(savedValue.value), {safe: true});
+assert.equal(renderCount, 1);
+savedValue = null;
+saver.block();
+assert.equal(saver.save(), false);
+assert.equal(savedValue, null);
+console.log('PASS: writes are blocked after storage corruption');
+
+assert.ok(html.includes("masir_pre_import_backup_v1"), 'Import must preserve a pre-import snapshot');
+assert.ok(html.includes('catch(backupError)'), 'Import must abort if its safety snapshot cannot be stored');
+assert.ok(html.includes('masir-recovery-raw-'), 'Raw corrupted data must have a dedicated export path');
+assert.ok(html.includes('storageRecoveryRequired=false;recoveryRawData=null;state=fresh()'), 'Destructive reset must be explicit');
+console.log('PASS: restore requires a pre-import snapshot and raw recovery export is available');
