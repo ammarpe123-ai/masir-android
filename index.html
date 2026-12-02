@@ -483,7 +483,7 @@ importFile.onchange=async e=>{
  }catch(err){alert('فایل پشتیبان معتبر نیست یا حجم آن بیش از حد مجاز است.')}
  finally{e.target.value=''}
 };
-clearData.onclick=()=>{if(confirm('تمام هدف‌ها، برنامه‌ها و ژورنال‌ها و نسخه پشتیبان داخلی قبلی برای همیشه از این مرورگر حذف شوند؟ این کار داده ذخیره‌شده خراب را نیز جایگزین می‌کند.')){storageRecoveryRequired=false;recoveryRawData=null;try{localStorage.removeItem(KEY);localStorage.removeItem('masir_pre_import_backup_v1');localStorage.removeItem('masir_restore_rollback_v1')}catch(e){}state=fresh();save()}};
+clearData.onclick=()=>{if(!confirm('تمام هدف‌ها، برنامه‌ها و ژورنال‌ها و نسخه پشتیبان داخلی قبلی برای همیشه از این مرورگر حذف شوند؟ این کار داده ذخیره‌شده خراب را نیز جایگزین می‌کند.'))return;const result=storagePersistence.resetData();if(!result.ok){alert('پاک‌سازی کامل نشد. هیچ مرحله بعدی اجرا نشد؛ داده‌های باقی‌مانده حفظ شده‌اند. خطا در حذف یا بررسی کلید: '+result.key);return;}storageRecoveryRequired=false;recoveryRawData=null;state=fresh();save();};
 function syncNativeReminders(){if(!nativeBridgeAvailable())return;try{const out=[];for(const [day,items] of Object.entries(state.tasks||{})){for(const t of items||[]){if(t.done||!t.time||!/^\d{4}-\d{2}-\d{2}$/.test(day))continue;const [y,m,d]=day.split('-').map(Number),[hh,mm]=t.time.split(':').map(Number),when=new Date(y,m-1,d,hh,mm,0,0).getTime();if(when>Date.now())out.push({id:String(t.id),title:String(t.title||'یادآوری مسیر').slice(0,90),when});}}postNativeMessage('syncReminders',out);}catch(e){if(notifyState)notifyState.textContent='زمان‌بندی یادآوری بومی با خطا روبه‌رو شد.'}}
 
 let focusInterval=null,focusActive=null;
