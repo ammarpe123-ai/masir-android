@@ -289,7 +289,7 @@ assert.equal(validLoader.blocked, false);
 console.log('PASS: corrupt local data is preserved and writes can be blocked');
 
 const saveStart = html.indexOf('function save()');
-const saveEnd = html.indexOf('\nfunction fa(', saveStart);
+const saveEnd = html.indexOf('\nfunction showPage(', saveStart);
 assert.ok(saveStart >= 0 && saveEnd > saveStart, 'Guarded save function must exist');
 const saveSource = html.slice(saveStart, saveEnd);
 const buildSaver = new Function('storagePersistence', 'render', 'syncNativeReminders', 'alert',
