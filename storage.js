@@ -14,7 +14,7 @@
     function normalizeData(raw){
      const base=fresh();
      if(!raw||typeof raw!=='object'||Array.isArray(raw))return base;
-     const x={...base};
+     const x={...base,...raw};
      x.created=safeDate(raw.created,todayISO());
      x.growthDismissed=Array.isArray(raw.growthDismissed)?[...new Set(raw.growthDismissed.filter(v=>typeof v==='string'&&v.length<=80))].slice(-100):[];
      const taskSource=raw.tasks&&typeof raw.tasks==='object'&&!Array.isArray(raw.tasks)?raw.tasks:{};
@@ -23,28 +23,28 @@
       const items=taskSource[day];
       if(!Array.isArray(items))continue;
       x.tasks[day]=items.slice(0,100).filter(t=>t&&typeof t==='object'&&!Array.isArray(t)&&typeof t.title==='string').map(t=>({
-       id:safeId(t.id),title:safeText(t.title,90).trim(),time:typeof t.time==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(t.time)?t.time:'',
+       ...t,id:safeId(t.id),title:safeText(t.title,90).trim(),time:typeof t.time==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(t.time)?t.time:'',
        area:safeText(t.area,40,'شخصی'),importance:t.importance==='high'?'high':'normal',urgency:t.urgency==='high'?'high':'normal',
        done:!!t.done,remindedAt:safeNumber(t.remindedAt,0,0,Number.MAX_SAFE_INTEGER),created:safeNumber(t.created,Date.now(),0,Number.MAX_SAFE_INTEGER)
       })).filter(t=>t.title);
      }
      x.goals=Array.isArray(raw.goals)?raw.goals.slice(0,300).filter(g=>g&&typeof g==='object'&&!Array.isArray(g)&&typeof g.title==='string'&&Number.isFinite(Number(g.current))&&Number.isFinite(Number(g.target))).map(g=>({
-      id:safeId(g.id),title:safeText(g.title,100).trim(),description:safeText(g.description,500),area:safeText(g.area,50,'شخصی'),
+      ...g,id:safeId(g.id),title:safeText(g.title,100).trim(),description:safeText(g.description,500),area:safeText(g.area,50,'شخصی'),
       priority:['high','normal','low'].includes(g.priority)?g.priority:'normal',status:g.status==='paused'?'paused':'active',
       current:safeNumber(g.current),target:safeNumber(g.target,1),unit:safeText(g.unit,30),date:safeDate(g.date),created:safeDate(g.created,todayISO()),
-      milestones:Array.isArray(g.milestones)?g.milestones.slice(0,200).filter(m=>m&&typeof m==='object'&&!Array.isArray(m)&&typeof m.title==='string').map(m=>({id:safeId(m.id),title:safeText(m.title,100).trim(),done:!!m.done})).filter(m=>m.title):[],
-      logs:Array.isArray(g.logs)?g.logs.slice(-1000).filter(v=>v&&typeof v==='object'&&safeDate(v.date)&&Number.isFinite(Number(v.value))).map(v=>({date:safeDate(v.date),value:safeNumber(v.value)})):[]
+      milestones:Array.isArray(g.milestones)?g.milestones.slice(0,200).filter(m=>m&&typeof m==='object'&&!Array.isArray(m)&&typeof m.title==='string').map(m=>({...m,id:safeId(m.id),title:safeText(m.title,100).trim(),done:!!m.done})).filter(m=>m.title):[],
+      logs:Array.isArray(g.logs)?g.logs.slice(-1000).filter(v=>v&&typeof v==='object'&&safeDate(v.date)&&Number.isFinite(Number(v.value))).map(v=>({...v,date:safeDate(v.date),value:safeNumber(v.value)})):[]
      })).filter(g=>g.title):[];
      x.habits=Array.isArray(raw.habits)?raw.habits.slice(0,300).filter(h=>h&&typeof h==='object'&&!Array.isArray(h)&&typeof h.title==='string').map(h=>({
-      id:safeId(h.id),title:safeText(h.title,70).trim(),area:safeText(h.area,40,'شخصی'),
+      ...h,id:safeId(h.id),title:safeText(h.title,70).trim(),area:safeText(h.area,40,'شخصی'),
       weeklyTarget:safeNumber(h.weeklyTarget,5,1,7),
       logs:Array.isArray(h.logs)?[...new Set(h.logs.filter(d=>safeDate(d)))].sort().slice(-1500):[]
      })).filter(h=>h.title):[];
      const projectSource=Array.isArray(raw.projects)?raw.projects:[];
      x.projects=projectSource.slice(0,200).filter(p=>p&&typeof p==='object'&&!Array.isArray(p)&&typeof p.title==='string').map(p=>({
-      id:safeId(p.id),title:safeText(p.title,80).trim(),description:safeText(p.description,300),deadline:safeDate(p.deadline),
+      ...p,id:safeId(p.id),title:safeText(p.title,80).trim(),description:safeText(p.description,300),deadline:safeDate(p.deadline),
       created:safeDate(p.created,todayISO()),
-      milestones:Array.isArray(p.milestones)?p.milestones.slice(0,200).filter(m=>m&&typeof m==='object'&&!Array.isArray(m)&&typeof m.title==='string').map(m=>({id:safeId(m.id),title:safeText(m.title,100).trim(),due:safeDate(m.due),done:!!m.done})).filter(m=>m.title):[]
+      milestones:Array.isArray(p.milestones)?p.milestones.slice(0,200).filter(m=>m&&typeof m==='object'&&!Array.isArray(m)&&typeof m.title==='string').map(m=>({...m,id:safeId(m.id),title:safeText(m.title,100).trim(),due:safeDate(m.due),done:!!m.done})).filter(m=>m.title):[]
      })).filter(p=>p.title);
      const journalSource=raw.journals&&typeof raw.journals==='object'&&!Array.isArray(raw.journals)?raw.journals:{};
      x.journals=Object.create(null);
@@ -53,7 +53,7 @@
      }
      x.history=raw.history&&typeof raw.history==='object'&&!Array.isArray(raw.history)?{...raw.history}:Object.create(null);
      x.focusSessions=Array.isArray(raw.focusSessions)?raw.focusSessions.slice(-500).filter(v=>v&&typeof v==='object'&&!Array.isArray(v)&&Number.isFinite(Number(v.durationSeconds))&&Number(v.durationSeconds)>0&&Number.isFinite(Number(v.elapsedSeconds))).map(v=>({
-      id:safeId(v.id),title:safeText(v.title,90,'جلسه تمرکز'),date:safeDate(v.date,todayISO()),
+      ...v,id:safeId(v.id),title:safeText(v.title,90,'جلسه تمرکز'),date:safeDate(v.date,todayISO()),
       durationSeconds:safeNumber(v.durationSeconds,1,1,7200),elapsedSeconds:safeNumber(v.elapsedSeconds,0,0,7200),
       completed:!!v.completed,endedAt:safeNumber(v.endedAt,Date.now(),0,Number.MAX_SAFE_INTEGER)
      })): [];
