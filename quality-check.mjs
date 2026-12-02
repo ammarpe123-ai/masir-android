@@ -105,6 +105,50 @@ assert.equal(tx.getRecoveryPayload(true, corruptRaw), corruptRaw);
 assert.equal(tx.getRecoveryPayload(true, null), null);
 assert.equal(tx.getSnapshot().raw, corruptRaw);
 console.log('PASS: import validation, legacy normalization, snapshot guard, commit, rollback, and raw recovery preservation');
+
+// Snapshot restore tests: preserve current state, rotate the snapshot for undo, and rollback on failure.
+const restoreMap = new Map([
+ ['masir_private_v1', JSON.stringify({schemaVersion:7,tasks:{current:[]},goals:[]})],
+ ['masir_pre_import_backup_v1', JSON.stringify({schemaVersion:7,tasks:{previous:[]},goals:[]})]
+]);
+let failRestoreWrite = false, failSnapshotRotation = false;
+const restoreStorage = {
+ getItem(key) { return restoreMap.has(key) ? restoreMap.get(key) : null; },
+ setItem(key, value) {
+  if (key === 'masir_private_v1' && failRestoreWrite) { failRestoreWrite = false; throw new Error('restore write denied'); }
+  if (key === 'masir_pre_import_backup_v1' && failSnapshotRotation) { failSnapshotRotation = false; throw new Error('snapshot rotation denied'); }
+  restoreMap.set(key, value);
+ },
+ removeItem(key) { restoreMap.delete(key); }
+};
+const restoreEngine = storageApi.createPersistence({storage:restoreStorage,key:'masir_private_v1',snapshotKey:'masir_pre_import_backup_v1'});
+const activeBeforeRestore = restoreMap.get('masir_private_v1');
+failRestoreWrite = true;
+const failedRestore = restoreEngine.restoreSnapshot({});
+assert.equal(failedRestore.ok, false);
+assert.equal(failedRestore.rollbackFailed, false);
+assert.equal(restoreMap.get('masir_private_v1'), activeBeforeRestore);
+assert.ok(restoreMap.has('masir_pre_import_backup_v1'), 'failed restore must retain the original snapshot');
+const restoredResult = restoreEngine.restoreSnapshot({});
+assert.equal(restoredResult.ok, true);
+assert.equal(JSON.parse(restoreMap.get('masir_private_v1')).tasks.previous.length, 0);
+assert.equal(JSON.parse(restoreMap.get('masir_pre_import_backup_v1')).tasks.current.length, 0, 'previous active data becomes the next undo snapshot');
+assert.equal(restoreMap.has('masir_restore_rollback_v1'), false);
+const invalidSnapshotMap = new Map([['masir_pre_import_backup_v1','{broken']]);
+const invalidSnapshotEngine = storageApi.createPersistence({storage:{
+ getItem:key=>invalidSnapshotMap.has(key)?invalidSnapshotMap.get(key):null,
+ setItem:(key,value)=>invalidSnapshotMap.set(key,value),
+ removeItem:key=>invalidSnapshotMap.delete(key)
+},key:'masir_private_v1',snapshotKey:'masir_pre_import_backup_v1'});
+assert.equal(invalidSnapshotEngine.restoreSnapshot({}).stage, 'invalid-snapshot');
+assert.equal(invalidSnapshotMap.get('masir_pre_import_backup_v1'), '{broken');
+failSnapshotRotation = true;
+const beforeRotationFailure = restoreMap.get('masir_private_v1');
+const rotationFailure = restoreEngine.restoreSnapshot({});
+assert.equal(rotationFailure.ok, false);
+assert.equal(rotationFailure.rollbackFailed, false);
+assert.equal(restoreMap.get('masir_private_v1'), beforeRotationFailure, 'rotation failure must restore active data');
+console.log('PASS: snapshot restore validation, rollback, snapshot rotation, and invalid snapshot preservation');
 const restored = normalizeData({
   schemaVersion: 2,
   tasks: { '2026-11-29': [{ id: '"><img src=x onerror=alert(1)>', title: '<script>alert(1)</script>', time: '99:99', area: '<b>area</b>' }] },
@@ -180,8 +224,10 @@ console.log('PASS: restore requires a pre-import snapshot and raw recovery expor
 
 assert.ok(html.includes('id="exportPreImportBackup"'), 'Previous backup must be user-exportable');
 assert.ok(html.includes("document.getElementById('exportPreImportBackup').onclick"), 'Previous backup export action must be wired');
+assert.ok(html.includes("document.getElementById('restorePreImportBackup').onclick"), 'Previous backup restore action must be wired');
 assert.ok(html.includes("localStorage.removeItem('masir_pre_import_backup_v1')"), 'Explicit full reset must remove the internal snapshot');
-console.log('PASS: previous restore snapshot can be exported and is removed by explicit full reset');
+assert.ok(html.includes("localStorage.removeItem('masir_restore_rollback_v1')"), 'Explicit full reset must remove the rollback staging key');
+console.log('PASS: previous restore snapshot can be exported, restored, and removed only by explicit full reset');
 
 
 // Characterization coverage for every persisted collection in schema 7.
