@@ -112,6 +112,12 @@
           return { data: normalize(JSON.parse(raw)), recoveryRequired: false, raw: null, error: null,
             interruptedRestoreRecovered: recovery.recovered };
         } catch (error) {
+          // A pending, explicitly confirmed reset or restore recovery can fail before
+          // the active key is read. Preserve that value for export instead of returning
+          // an empty recovery payload and hiding still-readable user data.
+          if (raw === null) {
+            try { raw = config.storage.getItem(config.key); } catch (readError) {}
+          }
           return { data: makeFresh(), recoveryRequired: true, raw, error };
         }
       }
