@@ -11,6 +11,39 @@
     function safeId(value){return typeof value==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(value)?value:crypto.randomUUID()}
     function safeDate(value,fallback=''){return typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)?value:fallback}
     function safeNumber(value,fallback=0,min=-1000000000,max=1000000000){const n=Number(value);return Number.isFinite(n)?Math.max(min,Math.min(max,n)):fallback}
+    function hasNormalizationLoss(raw, normalized) {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false;
+      const isObject = value => value && typeof value === 'object' && !Array.isArray(value);
+      const arrays = ['goals','habits','projects','focusSessions'];
+      for (const key of arrays) {
+        if (raw[key] !== undefined && (!Array.isArray(raw[key]) || normalized[key].length < raw[key].length)) return true;
+      }
+      if (raw.tasks !== undefined) {
+        if (!isObject(raw.tasks)) return true;
+        const keptDays = normalized.tasks;
+        for (const day of Object.keys(raw.tasks)) {
+          if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(day) || !Array.isArray(raw.tasks[day])) return true;
+          if (!Object.prototype.hasOwnProperty.call(keptDays, day) || keptDays[day].length < raw.tasks[day].length) return true;
+        }
+      }
+      if (raw.journals !== undefined) {
+        if (!isObject(raw.journals)) return true;
+        for (const [day, value] of Object.entries(raw.journals)) {
+          if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(day) || typeof value !== 'string' || !Object.prototype.hasOwnProperty.call(normalized.journals, day)) return true;
+        }
+        if (Object.keys(raw.journals).length > Object.keys(normalized.journals).length) return true;
+      }
+      const nested = [
+        ['goals','milestones'],['goals','logs'],['habits','logs'],['projects','milestones']
+      ];
+      for (const [root, child] of nested) {
+        if (!Array.isArray(raw[root])) continue;
+        const sourceCount = raw[root].reduce((sum, item) => sum + (isObject(item) && Array.isArray(item[child]) ? item[child].length : 0), 0);
+        const keptCount = Array.isArray(normalized[root]) ? normalized[root].reduce((sum, item) => sum + (isObject(item) && Array.isArray(item[child]) ? item[child].length : 0), 0) : 0;
+        if (keptCount < sourceCount) return true;
+      }
+      return false;
+    }
     function normalizeData(raw){
      const base=fresh();
      if(!raw||typeof raw!=='object'||Array.isArray(raw))return base;
@@ -59,6 +92,14 @@
      })): [];
      x.focusActive=null;
      x.schemaVersion=7;
+     const quarantineKey='__masirQuarantineV1';
+     if(raw[quarantineKey]&&typeof raw[quarantineKey]==='object'&&!Array.isArray(raw[quarantineKey])){
+      x[quarantineKey]=raw[quarantineKey];
+     }else if(hasNormalizationLoss(raw,x)){
+      // Preserve the complete pre-normalization payload. If it cannot fit in
+      // localStorage, save() fails and the original active value remains intact.
+      x[quarantineKey]={version:1,capturedAt:todayISO(),raw};
+     }
      return x;
     }
     function createPersistence(config) {
