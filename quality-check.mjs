@@ -385,35 +385,35 @@ const collectionFixture = {
   growthDismissed: ['one', 'one', 'two', 7],
   tasks: {
     '2026-01-02': [
-      { id: 'task_1', title: '  task title  ', time: '23:59', area: 'work', importance: 'high', urgency: 'high', done: true, created: 1234 },
+      { id: 'task_1', futureTaskFlag: 'keep-task', title: '  task title  ', time: '23:59', area: 'work', importance: 'high', urgency: 'high', done: true, created: 1234 },
       { id: 'task_2', title: 'invalid time', time: '24:00', created: 1235 }
     ],
     invalid: [{ id: 'ignored', title: 'invalid date task' }]
   },
   goals: [{
-    id: 'goal_1', title: 'goal title', description: 'description', area: 'study',
+    id: 'goal_1', futureGoalFlag: 'keep-goal', title: 'goal title', description: 'description', area: 'study',
     priority: 'low', status: 'paused', current: 4, target: 10, unit: 'pages',
     date: '2026-02-01', created: '2026-01-01',
-    milestones: [{ id: 'milestone_1', title: 'first', done: true }],
+    milestones: [{ id: 'milestone_1', futureMilestoneFlag: 17, title: 'first', done: true }],
     logs: [{ date: '2026-01-02', value: 4 }]
   }],
   habits: [{
-    id: 'habit_1', title: 'reading', area: 'study', weeklyTarget: 3,
+    id: 'habit_1', futureHabitFlag: true, title: 'reading', area: 'study', weeklyTarget: 3,
     logs: ['2026-01-02', '2026-01-02', 'invalid']
   }],
   projects: [{
-    id: 'project_1', title: 'project title', description: 'project description',
+    id: 'project_1', futureProjectFlag: 'keep-project', title: 'project title', description: 'project description',
     deadline: '2026-03-01', created: '2026-01-01',
-    milestones: [{ id: 'project_step_1', title: 'ship', due: '2026-02-01', done: false }]
+    milestones: [{ id: 'project_step_1', futureStepFlag: 'keep-step', title: 'ship', due: '2026-02-01', done: false }]
   }],
   journals: { '2026-01-02': 'private note', invalid: 'drop me' },
   history: { legacy: [{ date: '2026-01-02', value: 99 }] },
   focusSessions: [{
-    id: 'focus_1', title: 'deep work', date: '2026-01-02',
+    id: 'focus_1', futureFocusFlag: 'keep-focus', title: 'deep work', date: '2026-01-02',
     durationSeconds: 1500, elapsedSeconds: 1200, completed: false, endedAt: 4567
   }],
   focusActive: { title: 'must not persist' },
-  unknownFutureField: 'must be ignored'
+  unknownFutureField: 'must be preserved'
 };
 const collections = normalizeData(collectionFixture);
 assert.equal(collections.created, '2026-01-02');
@@ -437,7 +437,14 @@ assert.equal(JSON.stringify(collections.history), JSON.stringify({ legacy: [{ da
 assert.equal(collections.focusSessions[0].elapsedSeconds, 1200);
 assert.equal(collections.focusSessions[0].completed, false);
 assert.equal(collections.focusActive, null);
-assert.equal(collections.unknownFutureField, undefined);
+assert.equal(collections.unknownFutureField, 'must be preserved');
+assert.equal(collections.tasks['2026-01-02'][0].futureTaskFlag, 'keep-task');
+assert.equal(collections.goals[0].futureGoalFlag, 'keep-goal');
+assert.equal(collections.goals[0].milestones[0].futureMilestoneFlag, 17);
+assert.equal(collections.habits[0].futureHabitFlag, true);
+assert.equal(collections.projects[0].futureProjectFlag, 'keep-project');
+assert.equal(collections.projects[0].milestones[0].futureStepFlag, 'keep-step');
+assert.equal(collections.focusSessions[0].futureFocusFlag, 'keep-focus');
 console.log('PASS: schema 7 collections and legacy normalization behavior are characterized');
 
 const bounded = normalizeData({
