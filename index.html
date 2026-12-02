@@ -178,8 +178,9 @@ const localISO=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padS
 const todayISO=()=>localISO();
 let storageRecoveryRequired=false,recoveryRawData=null;
 const storagePersistence=window.MasirStorage.createPersistence({
- storage:{getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value)},
- key:KEY
+ storage:{getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value),removeItem:key=>localStorage.removeItem(key)},
+ key:KEY,
+ snapshotKey:'masir_pre_import_backup_v1'
 });
 let state=load(), selectedDay=todayISO();
 const {fresh,safeText,safeId,safeDate,safeNumber,normalizeData}=window.MasirStorage.create({
@@ -434,15 +435,16 @@ function scheduleReminder(){if(reminderTimer){clearInterval(reminderTimer);remin
 enableNotify.onclick=async()=>{if(nativeBridgeAvailable()){notifyState.textContent='اعلان بومی فعال است؛ یادآوری‌ها حتی پس از بستن برنامه زمان‌بندی می‌شوند. برای آزمایش، دکمه آزمایش اعلان را بزن.';syncNativeReminders();return}if(!('Notification'in window)){notifyState.textContent='این مرورگر اعلان را پشتیبانی نمی‌کند.';return}let p=await Notification.requestPermission();notifyState.textContent=p==='granted'?'اجازه اعلان فعال شد. برای یادآوری زمان‌دار، برنامه باید باز بماند.':'اجازه اعلان داده نشد.';scheduleReminder()};
 testNotify.onclick=()=>{if(!postNativeMessage('testNotification'))notify('مسیر','اعلان آزمایشی؛ یک قدم جلوتر.')};
 document.getElementById('exportPreImportBackup').onclick=()=>{
- let previous=null;
- try{previous=localStorage.getItem('masir_pre_import_backup_v1')}catch(e){}
+ const result=storagePersistence.getSnapshot(),previous=result.ok?result.raw:null;
+ if(!result.ok){alert('خواندن نسخه پشتیبان داخلی ممکن نیست.');return}
  if(previous===null){alert('نسخه پشتیبان داخلی قبلی وجود ندارد.');return}
  const blob=new Blob([previous],{type:'application/json'}),a=document.createElement('a');
  a.href=URL.createObjectURL(blob);a.download='masir-pre-import-backup-'+todayISO()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 };
 exportData.onclick=()=>{
- if(storageRecoveryRequired&&recoveryRawData===null){alert('مرورگر اجازه خواندن داده خام را نداد؛ هیچ فایل پشتیبان جایگزینی ساخته نشد تا اطلاعات خالی با داده واقعی اشتباه نشود. داده‌های برنامه را پاک نکن.');return}
- const payload=storageRecoveryRequired?recoveryRawData:JSON.stringify(state,null,2);
+ const recoveryPayload=storagePersistence.getRecoveryPayload(storageRecoveryRequired,recoveryRawData);
+ if(storageRecoveryRequired&&recoveryPayload===null){alert('مرورگر اجازه خواندن داده خام را نداد؛ هیچ فایل پشتیبان جایگزینی ساخته نشد تا اطلاعات خالی با داده واقعی اشتباه نشود. داده‌های برنامه را پاک نکن.');return}
+ const payload=storageRecoveryRequired?recoveryPayload:JSON.stringify(state,null,2);
  const filename=storageRecoveryRequired?'masir-recovery-raw-'+todayISO()+'.json':'masir-backup-'+todayISO()+'.json';
  const blob=new Blob([payload],{type:'application/json'}),a=document.createElement('a');
  a.href=URL.createObjectURL(blob);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
@@ -451,18 +453,18 @@ importFile.onchange=async e=>{
  const f=e.target.files&&e.target.files[0];if(!f)return;
  try{
   if(f.size>5*1024*1024)throw Error('oversized');
-  const raw=JSON.parse(await f.text());
-  if(!raw||typeof raw!=='object'||Array.isArray(raw)||!raw.tasks||typeof raw.tasks!=='object'||Array.isArray(raw.tasks)||!Array.isArray(raw.goals))throw Error('invalid');
-  const restored=normalizeData(raw);
-  if(!confirm('اطلاعات فعلی با پشتیبان جایگزین شود؟ ابتدا یک نسخه پشتیبان داخلی از اطلاعات فعلی نگهداری می‌شود.'))return;
-  const previousRaw=localStorage.getItem(KEY);
-  const rollbackSnapshot=previousRaw===null?JSON.stringify(state):previousRaw;
-  try{localStorage.setItem('masir_pre_import_backup_v1',rollbackSnapshot)}
-  catch(backupError){alert('به دلیل کمبود فضای ذخیره‌سازی، نسخه پشتیبان داخلی ساخته نشد؛ بازیابی انجام نشد و اطلاعات فعلی دست‌نخورده ماند. ابتدا فضا آزاد کن یا از اطلاعات خروجی بگیر.');return}
-  const previous=state,wasRecoveryRequired=storageRecoveryRequired,previousRecoveryRaw=recoveryRawData;
-  state=restored;storageRecoveryRequired=false;recoveryRawData=null;
-  if(save())alert('بازیابی انجام شد. نسخه قبلی در پشتیبان داخلی پیش از بازیابی نگهداری شد.');
-  else{state=previous;storageRecoveryRequired=wasRecoveryRequired;recoveryRawData=previousRecoveryRaw;render()}
+  const rawText=await f.text(),checked=storagePersistence.parseImport(rawText);
+  if(!checked.ok)throw checked.error||Error('invalid');
+  if(!confirm('اطلاعات فعلی با پشتیبان جایگزین شود؟ ابتدا یک نسخه پشتیبان داخلی از داده فعلی یا داده خام خراب نگهداری می‌شود.'))return;
+  const result=storagePersistence.importJSON(rawText,state);
+  if(!result.ok){
+   if(result.stage==='snapshot')alert('نسخه پشتیبان داخلی ساخته نشد؛ بازیابی انجام نشد و داده فعلی دست‌نخورده ماند.');
+   else if(result.rollbackFailed)alert('ذخیره پشتیبان جدید شکست خورد و بازگردانی خودکار نیز موفق نشد. نسخه قبلی در پشتیبان داخلی نگهداری شده؛ فعلاً برنامه را پاک نکن و ابتدا پشتیبان داخلی را صادر کن.');
+   else alert('بازیابی ذخیره نشد؛ داده قبلی حفظ یا بازگردانی شد. فضای ذخیره‌سازی را بررسی کن.');
+   return;
+  }
+  state=result.data;storageRecoveryRequired=false;recoveryRawData=null;render();syncNativeReminders();
+  alert('بازیابی انجام شد. نسخه قبلی در پشتیبان داخلی پیش از بازیابی نگهداری شد.');
  }catch(err){alert('فایل پشتیبان معتبر نیست یا حجم آن بیش از حد مجاز است.')}
  finally{e.target.value=''}
 };
