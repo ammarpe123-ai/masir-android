@@ -6,7 +6,7 @@
     }
     const todayISO = options.todayISO;
     const crypto = { randomUUID: options.randomUUID };
-    function fresh(){return {schemaVersion:7,tasks:{},goals:[],habits:[],journals:{},history:{},growthDismissed:[],created:todayISO()}}
+    function fresh(){return {schemaVersion:7,tasks:{},goals:[],habits:[],projects:[],journals:{},history:{},focusSessions:[],focusActive:null,growthDismissed:[],created:todayISO()}}
     function safeText(value,max,fallback=''){return typeof value==='string'?value.slice(0,max):fallback}
     function safeId(value){return typeof value==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(value)?value:crypto.randomUUID()}
     function safeDate(value,fallback=''){return typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)?value:fallback}
