@@ -301,9 +301,9 @@ console.log('PASS: previous restore snapshot can be exported, restored, and remo
 assert.ok(storageSource.includes('function resetData()'), 'Storage engine must expose a guarded reset operation');
 function makeResetHarness(failKey) {
   const map = new Map([
-    ['masir_private_v1', JSON.stringify({schemaVersion:7,tasks:{keep:[]},goals:[]})],
+    ['masir_private_v1', JSON.stringify({schemaVersion:7,tasks:{'2026-12-02':[{id:'keep',title:'keep'}]},goals:[]})],
     ['masir_pre_import_backup_v1', JSON.stringify({schemaVersion:7,tasks:{snapshot:[]},goals:[]})],
-    ['masir_restore_rollback_v1', JSON.stringify({format:'masir-restore-transaction-v1',previousRaw:JSON.stringify({schemaVersion:7,tasks:{resurrect:[]},goals:[]})})]
+    ['masir_restore_rollback_v1', JSON.stringify({format:'masir-restore-transaction-v1',previousRaw:JSON.stringify({schemaVersion:7,tasks:{'2026-12-01':[{id:'resurrect',title:'resurrect'}]},goals:[]})})]
   ]);
   let denied = false;
   const store = {
@@ -325,9 +325,9 @@ for (const failedKey of ['masir_restore_rollback_v1','masir_pre_import_backup_v1
   const afterRestart = h.engine.load();
   assert.equal(afterRestart.recoveryRequired,false);
   assert.equal(afterRestart.interruptedRestoreRecovered,false);
-  assert.equal(afterRestart.data.tasks.resurrect,undefined,'pending reset must suppress replay of stale rollback data');
+  assert.equal(afterRestart.data.tasks['2026-12-01'],undefined,'pending reset must suppress replay of stale rollback data');
   if (failedKey !== 'masir_private_v1' && failedKey !== 'masir_reset_intent_v1') {
-    assert.ok(afterRestart.data.tasks.keep,'active data must survive failures before active-key deletion');
+    assert.ok(afterRestart.data.tasks['2026-12-02'],'active data must survive failures before active-key deletion');
   }
 }
 {
