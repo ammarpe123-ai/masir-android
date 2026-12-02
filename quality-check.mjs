@@ -148,6 +148,37 @@ const rotationFailure = restoreEngine.restoreSnapshot({});
 assert.equal(rotationFailure.ok, false);
 assert.equal(rotationFailure.rollbackFailed, false);
 assert.equal(restoreMap.get('masir_private_v1'), beforeRotationFailure, 'rotation failure must restore active data');
+// Startup recovery for a process killed between restore writes.
+const interruptedMap = new Map([
+ ['masir_private_v1', JSON.stringify({schemaVersion:7,tasks:{restored:[]},goals:[]})],
+ ['masir_pre_import_backup_v1', JSON.stringify({schemaVersion:7,tasks:{target:[]},goals:[]})],
+ ['masir_restore_rollback_v1', JSON.stringify({format:'masir-restore-transaction-v1',previousRaw:JSON.stringify({schemaVersion:7,tasks:{before:[]},goals:[]})})]
+]);
+const interruptedEngine = storageApi.createPersistence({storage:{
+ getItem:key=>interruptedMap.has(key)?interruptedMap.get(key):null,
+ setItem:(key,value)=>interruptedMap.set(key,value),
+ removeItem:key=>interruptedMap.delete(key)
+},key:'masir_private_v1',snapshotKey:'masir_pre_import_backup_v1'});
+const interruptedLoad = interruptedEngine.load();
+assert.equal(interruptedLoad.recoveryRequired, false);
+assert.equal(interruptedLoad.interruptedRestoreRecovered, true);
+assert.ok(JSON.parse(interruptedMap.get('masir_private_v1')).tasks.before);
+assert.equal(interruptedMap.has('masir_restore_rollback_v1'), false);
+const completedMap = new Map([
+ ['masir_private_v1', JSON.stringify({schemaVersion:7,tasks:{restored:[]},goals:[]})],
+ ['masir_pre_import_backup_v1', JSON.stringify({schemaVersion:7,tasks:{before:[]},goals:[]})],
+ ['masir_restore_rollback_v1', JSON.stringify({format:'masir-restore-transaction-v1',previousRaw:JSON.stringify({schemaVersion:7,tasks:{before:[]},goals:[]})})]
+]);
+const completedEngine = storageApi.createPersistence({storage:{
+ getItem:key=>completedMap.has(key)?completedMap.get(key):null,
+ setItem:(key,value)=>completedMap.set(key,value),
+ removeItem:key=>completedMap.delete(key)
+},key:'masir_private_v1',snapshotKey:'masir_pre_import_backup_v1'});
+const completedLoad = completedEngine.load();
+assert.equal(completedLoad.interruptedRestoreRecovered, true);
+assert.ok(JSON.parse(completedMap.get('masir_private_v1')).tasks.restored);
+assert.equal(completedMap.has('masir_restore_rollback_v1'), false);
+console.log('PASS: startup recovers an interrupted restore and cleans completed restore staging');
 console.log('PASS: snapshot restore validation, rollback, snapshot rotation, and invalid snapshot preservation');
 const restored = normalizeData({
   schemaVersion: 2,
