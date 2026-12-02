@@ -25,7 +25,7 @@
       x.tasks[day]=items.slice(0,100).filter(t=>t&&typeof t==='object'&&!Array.isArray(t)&&typeof t.title==='string').map(t=>({
        id:safeId(t.id),title:safeText(t.title,90).trim(),time:typeof t.time==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(t.time)?t.time:'',
        area:safeText(t.area,40,'شخصی'),importance:t.importance==='high'?'high':'normal',urgency:t.urgency==='high'?'high':'normal',
-       done:!!t.done,created:safeNumber(t.created,Date.now(),0,Number.MAX_SAFE_INTEGER)
+       done:!!t.done,remindedAt:safeNumber(t.remindedAt,0,0,Number.MAX_SAFE_INTEGER),created:safeNumber(t.created,Date.now(),0,Number.MAX_SAFE_INTEGER)
       })).filter(t=>t.title);
      }
      x.goals=Array.isArray(raw.goals)?raw.goals.slice(0,300).filter(g=>g&&typeof g==='object'&&!Array.isArray(g)&&typeof g.title==='string'&&Number.isFinite(Number(g.current))&&Number.isFinite(Number(g.target))).map(g=>({
@@ -51,7 +51,7 @@
      for(const day of Object.keys(journalSource).filter(d=>safeDate(d)).slice(-1000)){
       if(typeof journalSource[day]==='string')x.journals[day]=journalSource[day].slice(0,10000);
      }
-     x.history=Object.create(null);
+     x.history=raw.history&&typeof raw.history==='object'&&!Array.isArray(raw.history)?{...raw.history}:Object.create(null);
      x.focusSessions=Array.isArray(raw.focusSessions)?raw.focusSessions.slice(-500).filter(v=>v&&typeof v==='object'&&!Array.isArray(v)&&Number.isFinite(Number(v.durationSeconds))&&Number(v.durationSeconds)>0&&Number.isFinite(Number(v.elapsedSeconds))).map(v=>({
       id:safeId(v.id),title:safeText(v.title,90,'جلسه تمرکز'),date:safeDate(v.date,todayISO()),
       durationSeconds:safeNumber(v.durationSeconds,1,1,7200),elapsedSeconds:safeNumber(v.elapsedSeconds,0,0,7200),
