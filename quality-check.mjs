@@ -289,14 +289,15 @@ assert.ok(html.includes("masir_pre_import_backup_v1"), 'Import must preserve a p
 assert.ok(html.includes('storagePersistence.importJSON(rawText,state)'), 'Import must use the storage engine transaction');
 assert.ok(storageSource.includes('stage: \'snapshot\''), 'Import must abort when its safety snapshot cannot be stored');
 assert.ok(html.includes('getRecoveryPayload(storageRecoveryRequired,recoveryRawData)'), 'Raw corrupted data must have a dedicated export path');
-assert.ok(html.includes('storageRecoveryRequired=false;recoveryRawData=null;try{localStorage.removeItem(KEY)'), 'Destructive reset must be explicit');
+assert.ok(html.includes('clearData.onclick=()=>{if(!confirm('), 'Destructive reset must require explicit confirmation');
+assert.ok(html.includes('storagePersistence.resetData()'), 'Destructive reset must use the guarded storage operation');
 console.log('PASS: restore requires a pre-import snapshot and raw recovery export is available');
 
 assert.ok(html.includes('id="exportPreImportBackup"'), 'Previous backup must be user-exportable');
 assert.ok(html.includes("document.getElementById('exportPreImportBackup').onclick"), 'Previous backup export action must be wired');
 assert.ok(html.includes("document.getElementById('restorePreImportBackup').onclick"), 'Previous backup restore action must be wired');
-assert.ok(html.includes("localStorage.removeItem('masir_pre_import_backup_v1')"), 'Explicit full reset must remove the internal snapshot');
-assert.ok(html.includes("localStorage.removeItem('masir_restore_rollback_v1')"), 'Explicit full reset must remove the rollback staging key');
+assert.ok(storageSource.includes('for (const key of [rollbackKey, snapshotKey, config.key])'), 'Reset must remove rollback journal, snapshot, then active data');
+assert.ok(storageSource.includes('resetIntentKey'), 'Reset intent must guard startup from replaying a stale rollback journal');
 console.log('PASS: previous restore snapshot can be exported, restored, and removed only by explicit full reset');\n
 assert.ok(storageSource.includes('function resetData()'), 'Storage engine must expose a guarded reset operation');
 function makeResetHarness(failKey) {
