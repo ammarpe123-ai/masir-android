@@ -327,8 +327,9 @@ for (const failedKey of ['masir_restore_rollback_v1','masir_pre_import_backup_v1
   assert.equal(afterRestart.recoveryRequired,true,'failed reset retry must block writes until the user can retry');
   assert.equal(afterRestart.interruptedRestoreRecovered,undefined);
   assert.equal(afterRestart.data.tasks['2026-12-01'],undefined,'pending reset must suppress replay of stale rollback data');
-  if (failedKey !== 'masir_private_v1' && failedKey !== 'masir_reset_intent_v1') {
-    assert.ok(afterRestart.data.tasks['2026-12-02'],'active data must survive failures before active-key deletion');
+  if (failedKey !== 'masir_reset_intent_v1') {
+    assert.ok(h.map.has('masir_private_v1'),'active storage key must remain when its own deletion has not succeeded');
+    assert.ok(JSON.parse(h.map.get('masir_private_v1')).tasks['2026-12-02'],'failed reset must not overwrite active data with rollback data');
   }
 }
 {
