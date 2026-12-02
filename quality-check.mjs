@@ -311,7 +311,7 @@ function makeResetHarness(failKey) {
     getItem(key) { return map.has(key) ? map.get(key) : null; },
     setItem(key,value) { map.set(key,value); },
     removeItem(key) {
-      if (key === failKey && !denied) { denied = true; throw new Error('simulated remove failure'); }
+      if (key === failKey) { denied = true; throw new Error('simulated remove failure'); }
       map.delete(key);
     }
   };
@@ -324,8 +324,8 @@ for (const failedKey of ['masir_restore_rollback_v1','masir_pre_import_backup_v1
   assert.equal(result.key,failedKey);
   assert.equal(h.map.get('masir_reset_intent_v1'),'masir-reset-v1','reset intent must remain until every deletion is verified');
   const afterRestart = h.engine.load();
-  assert.equal(afterRestart.recoveryRequired,false);
-  assert.equal(afterRestart.interruptedRestoreRecovered,false);
+  assert.equal(afterRestart.recoveryRequired,true,'failed reset retry must block writes until the user can retry');
+  assert.equal(afterRestart.interruptedRestoreRecovered,undefined);
   assert.equal(afterRestart.data.tasks['2026-12-01'],undefined,'pending reset must suppress replay of stale rollback data');
   if (failedKey !== 'masir_private_v1' && failedKey !== 'masir_reset_intent_v1') {
     assert.ok(afterRestart.data.tasks['2026-12-02'],'active data must survive failures before active-key deletion');
