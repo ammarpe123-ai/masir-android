@@ -54,7 +54,7 @@ assert.equal(escapeHtml('<img src=x onerror=alert(1)>'), '&lt;img src=x onerror=
 console.log('PASS: user-controlled HTML text is escaped');
 
 const loadStart = html.indexOf('function load()');
-const loadEnd = html.indexOf('\\nfunction save()', loadStart);
+const loadEnd = html.indexOf('\nfunction save()', loadStart);
 assert.ok(loadStart >= 0 && loadEnd > loadStart, 'Safe storage loader must exist');
 const loadSource = html.slice(loadStart, loadEnd);
 const buildLoader = new Function('localStorage', 'normalizeData', 'fresh', 'alert',
@@ -73,7 +73,7 @@ assert.equal(validLoader.blocked, false);
 console.log('PASS: corrupt local data is preserved and writes can be blocked');
 
 const saveStart = html.indexOf('function save()');
-const saveEnd = html.indexOf('\\nfunction fa(', saveStart);
+const saveEnd = html.indexOf('\nfunction fa(', saveStart);
 assert.ok(saveStart >= 0 && saveEnd > saveStart, 'Guarded save function must exist');
 const saveSource = html.slice(saveStart, saveEnd);
 const buildSaver = new Function('localStorage', 'render', 'syncNativeReminders', 'alert',
