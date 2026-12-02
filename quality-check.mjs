@@ -427,7 +427,7 @@ assert.equal(JSON.stringify(collections.habits[0].logs), JSON.stringify(['2026-0
 assert.equal(collections.projects[0].milestones[0].due, '2026-02-01');
 assert.equal(collections.journals['2026-01-02'], 'private note');
 assert.equal(collections.journals.invalid, undefined);
-assert.deepEqual(Object.keys(collections.history), []);
+assert.deepEqual(collections.history, { legacy: [{ date: '2026-01-02', value: 99 }] }, 'history records must survive normalization');
 assert.equal(collections.focusSessions[0].elapsedSeconds, 1200);
 assert.equal(collections.focusSessions[0].completed, false);
 assert.equal(collections.focusActive, null);
