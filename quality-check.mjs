@@ -88,17 +88,19 @@ const loadStart = html.indexOf('function load()');
 const loadEnd = html.indexOf('\nfunction save()', loadStart);
 assert.ok(loadStart >= 0 && loadEnd > loadStart, 'Safe storage loader must exist');
 const loadSource = html.slice(loadStart, loadEnd);
-const buildLoader = new Function('localStorage', 'normalizeData', 'fresh', 'alert',
-  'const KEY=\'masir_private_v1\'; let storageRecoveryRequired=false,recoveryRawData=null;' +
+const buildLoader = new Function('storagePersistence', 'alert',
+  'let storageRecoveryRequired=false,recoveryRawData=null;' +
   loadSource +
   '; return {load, get blocked(){return storageRecoveryRequired}, get raw(){return recoveryRawData}};');
-const corruptLoader = buildLoader({getItem: () => '{broken-json}'},
-  value => value, () => ({fresh: true}), () => {});
+const corruptLoader = buildLoader({
+  load: () => ({ data: {fresh: true}, recoveryRequired: true, raw: '{broken-json}' })
+}, () => {});
 assert.deepEqual(corruptLoader.load(), {fresh: true});
 assert.equal(corruptLoader.blocked, true);
 assert.equal(corruptLoader.raw, '{broken-json}');
-const validLoader = buildLoader({getItem: () => '{"tasks":{},"goals":[]}'},
-  value => value, () => ({fresh: true}), () => {});
+const validLoader = buildLoader({
+  load: () => ({ data: {tasks: {}, goals: []}, recoveryRequired: false, raw: null })
+}, () => {});
 assert.deepEqual(validLoader.load(), {tasks: {}, goals: []});
 assert.equal(validLoader.blocked, false);
 console.log('PASS: corrupt local data is preserved and writes can be blocked');
@@ -107,21 +109,20 @@ const saveStart = html.indexOf('function save()');
 const saveEnd = html.indexOf('\nfunction fa(', saveStart);
 assert.ok(saveStart >= 0 && saveEnd > saveStart, 'Guarded save function must exist');
 const saveSource = html.slice(saveStart, saveEnd);
-const buildSaver = new Function('localStorage', 'render', 'syncNativeReminders', 'alert',
-  'const KEY=\'masir_private_v1\'; let storageRecoveryRequired=false; const state={safe:true};' +
+const buildSaver = new Function('storagePersistence', 'render', 'syncNativeReminders', 'alert',
+  'let storageRecoveryRequired=false; const state={safe:true};' +
   saveSource +
   '; return {save, block(){storageRecoveryRequired=true}};');
-let savedValue = null, renderCount = 0;
-const saver = buildSaver({setItem: (key, value) => { savedValue = {key, value}; }},
-  () => renderCount++, () => {}, () => {});
+let renderCount = 0, saveCalls = [];
+const saver = buildSaver({
+  save: (data, blocked) => { saveCalls.push({data, blocked}); return {ok: !blocked, blocked, error: null}; }
+}, () => renderCount++, () => {}, () => {});
 assert.equal(saver.save(), true);
-assert.equal(savedValue.key, 'masir_private_v1');
-assert.deepEqual(JSON.parse(savedValue.value), {safe: true});
+assert.deepEqual(saveCalls[0], {data: {safe:true}, blocked: false});
 assert.equal(renderCount, 1);
-savedValue = null;
 saver.block();
 assert.equal(saver.save(), false);
-assert.equal(savedValue, null);
+assert.equal(saveCalls[1].blocked, true);
 console.log('PASS: writes are blocked after storage corruption');
 
 assert.ok(html.includes("masir_pre_import_backup_v1"), 'Import must preserve a pre-import snapshot');
