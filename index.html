@@ -172,10 +172,10 @@ hr{opacity:.55}
 <div class="bottomnote">مسیر نسخه ۱.۰ · داده‌ها متعلق به خودت هستند.</div>
 </main>
 <script src="storage.js"></script>
+<script src="app-core.js"></script>
 <script>
 const KEY='masir_private_v1';
-const localISO=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-const todayISO=()=>localISO();
+const {localISO,todayISO,fa,pct}=window.MasirCore;
 let storageRecoveryRequired=false,recoveryRawData=null;
 const storagePersistence=window.MasirStorage.createPersistence({
  storage:{getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value),removeItem:key=>localStorage.removeItem(key)},
@@ -206,8 +206,6 @@ function save(){
  }
  render();syncNativeReminders();return true;
 }
-function fa(n){return new Intl.NumberFormat('fa-IR').format(n)}
-function pct(a,b){return b?Math.round(a/b*100):0}
 function showPage(p){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===p));document.querySelectorAll('.nav button').forEach(x=>{const active=x.dataset.page===p;x.classList.toggle('active',active);if(active)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});if(p==='journal')loadJournal();if(p==='goals')renderGoals();if(p==='insights'){renderInsights();drawChart()}if(p==='week')renderWeekly();if(p==='priorities')renderPriorities();if(p==='focus')renderFocus();if(p==='projects')renderProjects()}
 document.getElementById('nav').addEventListener('click',e=>{let b=e.target.closest('button[data-page]');if(b)showPage(b.dataset.page)});
 function tasksFor(day){return state.tasks[day]||[]}
