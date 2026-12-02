@@ -234,6 +234,9 @@ assert.equal(restored.habits[0].weeklyTarget, 7);
 assert.deepEqual(Object.keys(restored.journals), ['2026-11-29']);
 assert.equal(restored.goals[0].logs.length, 1);
 assert.equal(restored.projects[0].milestones[0].title, 'step');
+assert.deepEqual(restored.history, { '2026-11-28': [{ action: 'completed', id: 'task-1' }] }, 'history records must survive normalization');
+const reminderState = normalizeData({ tasks: { '2026-11-29': [{ id: 'reminder-1', title: 'Reminder', remindedAt: 1732867200000 }] } });
+assert.equal(reminderState.tasks['2026-11-29'][0].remindedAt, 1732867200000, 'reminder delivery state must survive reload normalization');
 console.log('PASS: imported data is normalized, bounded, and legacy schema remains supported');
 
 const escapeStart = html.indexOf('function esc(s)');
