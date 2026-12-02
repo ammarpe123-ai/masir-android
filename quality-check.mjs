@@ -230,7 +230,8 @@ const restored = normalizeData({
   goals: [{ id: 'bad id', title: 'goal', current: 2, target: 10, logs: [{ date: '2026-11-29', value: 3 }] }],
   habits: [{ title: 'habit', weeklyTarget: 99, logs: ['2026-11-29', 'not-a-date'] }],
   projects: [{ title: 'project', milestones: [{ title: 'step', done: true }] }],
-  journals: { '2026-11-29': 'valid note', invalid: 'must be dropped' }
+  journals: { '2026-11-29': 'valid note', invalid: 'must be dropped' },
+  history: { '2026-11-28': [{ action: 'completed', id: 'task-1' }] }
 });
 assert.equal(restored.schemaVersion, 7);
 assert.equal(restored.tasks['2026-11-29'][0].id, 'generated-safe-id');
