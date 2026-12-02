@@ -84,7 +84,7 @@
           const snapshotRaw = config.storage.getItem(snapshotKey);
           // Snapshot rotation is the commit marker. If it already contains the
           // previous active value, the restore completed and only cleanup remains.
-          if (activeRaw !== snapshotRaw) {
+          if (snapshotRaw !== stage.previousRaw) {
             if (stage.previousRaw === null) config.storage.removeItem(config.key);
             else config.storage.setItem(config.key, stage.previousRaw);
           }
