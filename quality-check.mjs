@@ -59,6 +59,52 @@ const unavailableResult = storageApi.createPersistence({ storage: unavailableSto
 assert.equal(unavailableResult.recoveryRequired, true);
 assert.equal(unavailableResult.raw, null);
 console.log('PASS: persistence adapter handles valid, corrupt, blocked, and unavailable storage');
+
+// Transaction-like import tests: snapshot first, commit second, rollback on failure.
+const txMap = new Map([['masir_private_v1', JSON.stringify({schemaVersion:7,tasks:{old:[]},goals:[]})]]);
+let failPayloadWrite = false, failSnapshotWrite = false;
+const txStorage = {
+  getItem(key) { return txMap.has(key) ? txMap.get(key) : null; },
+  setItem(key, value) {
+    if (key === 'masir_pre_import_backup_v1' && failSnapshotWrite) throw new Error('snapshot denied');
+    if (key === 'masir_private_v1' && failPayloadWrite) throw new Error('payload denied');
+    txMap.set(key, value);
+  },
+  removeItem(key) { txMap.delete(key); }
+};
+const tx = storageApi.createPersistence({ storage: txStorage, key: 'masir_private_v1', snapshotKey: 'masir_pre_import_backup_v1' });
+const incoming = JSON.stringify({schemaVersion:2,tasks:{new:[]},goals:[{title:'legacy goal',current:1,target:2}]});
+const beforeImport = txMap.get('masir_private_v1');
+failSnapshotWrite = true;
+assert.equal(tx.importJSON(incoming, {}).stage, 'snapshot');
+assert.equal(txMap.get('masir_private_v1'), beforeImport, 'failed snapshot must not touch current data');
+failSnapshotWrite = false;
+const committed = tx.importJSON(incoming, {});
+assert.equal(committed.ok, true);
+assert.equal(JSON.parse(txMap.get('masir_private_v1')).schemaVersion, 7);
+assert.equal(JSON.parse(txMap.get('masir_pre_import_backup_v1')).tasks.old.length, 0);
+assert.equal(committed.data.goals[0].title, 'legacy goal');
+const committedRaw = txMap.get('masir_private_v1');
+failPayloadWrite = true;
+const failedCommit = tx.importJSON(JSON.stringify({tasks:{replacement:[]},goals:[]}), {});
+assert.equal(failedCommit.ok, false);
+assert.equal(failedCommit.rollbackFailed, false);
+assert.equal(txMap.get('masir_private_v1'), committedRaw, 'failed payload write must roll back previous raw data');
+failPayloadWrite = false;
+const invalidImport = tx.importJSON('{broken', {});
+assert.equal(invalidImport.stage, 'validation');
+const legacyImport = tx.parseImport(incoming);
+assert.equal(legacyImport.ok, true);
+assert.equal(legacyImport.data.schemaVersion, 7);
+const corruptRaw = '{broken original data';
+txMap.set('masir_private_v1', corruptRaw);
+const recoveryImport = tx.importJSON(incoming, {});
+assert.equal(recoveryImport.ok, true);
+assert.equal(txMap.get('masir_pre_import_backup_v1'), corruptRaw, 'raw corrupted bytes must be preserved before recovery import');
+assert.equal(tx.getRecoveryPayload(true, corruptRaw), corruptRaw);
+assert.equal(tx.getRecoveryPayload(true, null), null);
+assert.equal(tx.getSnapshot().raw, corruptRaw);
+console.log('PASS: import validation, legacy normalization, snapshot guard, commit, rollback, and raw recovery preservation');
 const restored = normalizeData({
   schemaVersion: 2,
   tasks: { '2026-11-29': [{ id: '"><img src=x onerror=alert(1)>', title: '<script>alert(1)</script>', time: '99:99', area: '<b>area</b>' }] },
