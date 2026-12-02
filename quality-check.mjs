@@ -10,6 +10,20 @@ const scriptEnd = html.indexOf('</script>', scriptStart);
 assert.ok(scriptStart >= 0 && scriptEnd > scriptStart, 'Main application script must exist');
 new Function(html.slice(scriptStart + 8, scriptEnd));
 console.log('PASS: application JavaScript parses');
+const coreSource = fs.readFileSync('app-core.js', 'utf8');
+const coreWindow = {};
+vm.runInNewContext(coreSource, { window: coreWindow, Intl, Date });
+assert.equal(typeof coreWindow.MasirCore.localISO, 'function');
+assert.equal(coreWindow.MasirCore.localISO(new Date(2026, 0, 5)), '2026-01-05');
+assert.equal(coreWindow.MasirCore.pct(1, 4), 25);
+assert.equal(coreWindow.MasirCore.pct(0, 0), 0);
+assert.equal(coreWindow.MasirCore.fa(123), new Intl.NumberFormat('fa-IR').format(123));
+assert.ok(Object.isFrozen(coreWindow.MasirCore), 'application core API must be immutable');
+assert.ok(html.includes('src="app-core.js"'), 'application core must load as a separate local asset');
+assert.ok(html.indexOf('src="storage.js"') < html.indexOf('src="app-core.js"'),
+  'storage and application core must load before inline application code');
+console.log('PASS: extracted application core utilities preserve behavior and load order');
+
 
 for (const directive of ["Content-Security-Policy", "connect-src 'none'", "frame-src 'none'", "object-src 'none'"]) {
   assert.ok(html.includes(directive), 'Missing CSP directive: ' + directive);
