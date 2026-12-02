@@ -67,7 +67,7 @@ const txStorage = {
   getItem(key) { return txMap.has(key) ? txMap.get(key) : null; },
   setItem(key, value) {
     if (key === 'masir_pre_import_backup_v1' && failSnapshotWrite) throw new Error('snapshot denied');
-    if (key === 'masir_private_v1' && failPayloadWrite) throw new Error('payload denied');
+    if (key === 'masir_private_v1' && failPayloadWrite) { failPayloadWrite = false; throw new Error('payload denied'); }
     txMap.set(key, value);
   },
   removeItem(key) { txMap.delete(key); }
