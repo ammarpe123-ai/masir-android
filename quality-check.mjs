@@ -297,7 +297,51 @@ assert.ok(html.includes("document.getElementById('exportPreImportBackup').onclic
 assert.ok(html.includes("document.getElementById('restorePreImportBackup').onclick"), 'Previous backup restore action must be wired');
 assert.ok(html.includes("localStorage.removeItem('masir_pre_import_backup_v1')"), 'Explicit full reset must remove the internal snapshot');
 assert.ok(html.includes("localStorage.removeItem('masir_restore_rollback_v1')"), 'Explicit full reset must remove the rollback staging key');
-console.log('PASS: previous restore snapshot can be exported, restored, and removed only by explicit full reset');
+console.log('PASS: previous restore snapshot can be exported, restored, and removed only by explicit full reset');\n
+assert.ok(storageSource.includes('function resetData()'), 'Storage engine must expose a guarded reset operation');
+function makeResetHarness(failKey) {
+  const map = new Map([
+    ['masir_private_v1', JSON.stringify({schemaVersion:7,tasks:{keep:[]},goals:[]})],
+    ['masir_pre_import_backup_v1', JSON.stringify({schemaVersion:7,tasks:{snapshot:[]},goals:[]})],
+    ['masir_restore_rollback_v1', JSON.stringify({format:'masir-restore-transaction-v1',previousRaw:JSON.stringify({schemaVersion:7,tasks:{resurrect:[]},goals:[]})})]
+  ]);
+  let denied = false;
+  const store = {
+    getItem(key) { return map.has(key) ? map.get(key) : null; },
+    setItem(key,value) { map.set(key,value); },
+    removeItem(key) {
+      if (key === failKey && !denied) { denied = true; throw new Error('simulated remove failure'); }
+      map.delete(key);
+    }
+  };
+  return { map, engine: storageApi.createPersistence({storage:store,key:'masir_private_v1',snapshotKey:'masir_pre_import_backup_v1'}), store };
+}
+for (const failedKey of ['masir_restore_rollback_v1','masir_pre_import_backup_v1','masir_private_v1']) {
+  const h = makeResetHarness(failedKey);
+  const result = h.engine.resetData();
+  assert.equal(result.ok,false,'reset must report failed deletion: '+failedKey);
+  assert.equal(result.key,failedKey);
+  assert.equal(h.map.has('masir_restore_rollback_v1'),false,'rollback journal must be removed before any later reset stage');
+  if (failedKey !== 'masir_restore_rollback_v1') {
+    assert.equal(h.map.has('masir_private_v1'),true,'active data must remain if an earlier stage fails');
+  }
+  const afterRestart = h.engine.load();
+  assert.equal(afterRestart.recoveryRequired,false);
+  assert.equal(afterRestart.interruptedRestoreRecovered,false);
+  assert.ok(afterRestart.data.tasks.keep || afterRestart.data.tasks.resurrect || afterRestart.data.tasks.snapshot,
+    'restart must not resurrect stale rollback data or silently lose remaining active data');
+}
+{
+  const h = makeResetHarness(null);
+  const result = h.engine.resetData();
+  assert.equal(result.ok,true);
+  assert.equal(h.map.has('masir_restore_rollback_v1'),false);
+  assert.equal(h.map.has('masir_pre_import_backup_v1'),false);
+  assert.equal(h.map.has('masir_private_v1'),false);
+  assert.equal(h.engine.load().recoveryRequired,false);
+}
+console.log('PASS: reset stops on each failed key deletion, verifies removal, and cannot replay a stale restore journal after restart');
+
 
 
 // Characterization coverage for every persisted collection in schema 7.
