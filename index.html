@@ -177,7 +177,10 @@ const KEY='masir_private_v1';
 const localISO=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const todayISO=()=>localISO();
 let storageRecoveryRequired=false,recoveryRawData=null;
-const storagePersistence=window.MasirStorage.createPersistence({storage:localStorage,key:KEY});
+const storagePersistence=window.MasirStorage.createPersistence({
+ storage:{getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value)},
+ key:KEY
+});
 let state=load(), selectedDay=todayISO();
 const {fresh,safeText,safeId,safeDate,safeNumber,normalizeData}=window.MasirStorage.create({
  todayISO,
