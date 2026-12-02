@@ -61,7 +61,35 @@
      x.schemaVersion=7;
      return x;
     }
-    return Object.freeze({ fresh, safeText, safeId, safeDate, safeNumber, normalizeData });
+    function createPersistence(config) {
+      if (!config || !config.storage || typeof config.key !== 'string') {
+        throw new TypeError('MasirStorage.createPersistence requires storage and key');
+      }
+      const normalize = typeof config.normalizeData === 'function' ? config.normalizeData : normalizeData;
+      const makeFresh = typeof config.fresh === 'function' ? config.fresh : fresh;
+      function load() {
+        let raw = null;
+        try {
+          raw = config.storage.getItem(config.key);
+          if (raw === null) return { data: normalize({}), recoveryRequired: false, raw: null, error: null };
+          return { data: normalize(JSON.parse(raw)), recoveryRequired: false, raw: null, error: null };
+        } catch (error) {
+          return { data: makeFresh(), recoveryRequired: true, raw, error };
+        }
+      }
+      function save(data, recoveryRequired) {
+        if (recoveryRequired) return { ok: false, blocked: true, error: null };
+        try {
+          config.storage.setItem(config.key, JSON.stringify(data));
+          return { ok: true, blocked: false, error: null };
+        } catch (error) {
+          return { ok: false, blocked: false, error };
+        }
+      }
+      return Object.freeze({ load, save });
+    }
+
+    return Object.freeze({ fresh, safeText, safeId, safeDate, safeNumber, normalizeData, createPersistence });
   }
   global.MasirStorage = Object.freeze({ create });
 })(window);
