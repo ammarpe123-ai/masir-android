@@ -36,8 +36,10 @@ const { normalizeData } = storageApi;
 for (const method of ['fresh', 'safeText', 'safeId', 'safeDate', 'safeNumber']) {
   assert.equal(typeof storageApi[method], 'function', 'Missing storage API method: ' + method);
 }
-assert.deepEqual(storageApi.fresh().projects, [], 'fresh state must initialize projects');
-assert.deepEqual(storageApi.fresh().focusSessions, [], 'fresh state must initialize focus sessions');
+assert.equal(Array.isArray(storageApi.fresh().projects), true, 'fresh state must initialize projects as an array');
+assert.equal(storageApi.fresh().projects.length, 0, 'fresh projects must start empty');
+assert.equal(Array.isArray(storageApi.fresh().focusSessions), true, 'fresh state must initialize focus sessions as an array');
+assert.equal(storageApi.fresh().focusSessions.length, 0, 'fresh focus sessions must start empty');
 assert.equal(storageApi.fresh().focusActive, null, 'fresh state must initialize inactive focus state');
 console.log('PASS: isolated storage module exposes the expected normalization API');
 const persisted = new Map();
