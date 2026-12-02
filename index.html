@@ -484,7 +484,8 @@ function scheduleReminder(){if(reminderTimer){clearInterval(reminderTimer);remin
 enableNotify.onclick=async()=>{if(nativeBridgeAvailable()){notifyState.textContent='اعلان بومی فعال است؛ یادآوری‌ها حتی پس از بستن برنامه زمان‌بندی می‌شوند. برای آزمایش، دکمه آزمایش اعلان را بزن.';syncNativeReminders();return}if(!('Notification'in window)){notifyState.textContent='این مرورگر اعلان را پشتیبانی نمی‌کند.';return}let p=await Notification.requestPermission();notifyState.textContent=p==='granted'?'اجازه اعلان فعال شد. برای یادآوری زمان‌دار، برنامه باید باز بماند.':'اجازه اعلان داده نشد.';scheduleReminder()};
 testNotify.onclick=()=>{if(!postNativeMessage('testNotification'))notify('مسیر','اعلان آزمایشی؛ یک قدم جلوتر.')};
 exportData.onclick=()=>{
- const payload=storageRecoveryRequired&&recoveryRawData!==null?recoveryRawData:JSON.stringify(state,null,2);
+ if(storageRecoveryRequired&&recoveryRawData===null){alert('مرورگر اجازه خواندن داده خام را نداد؛ هیچ فایل پشتیبان جایگزینی ساخته نشد تا اطلاعات خالی با داده واقعی اشتباه نشود. داده‌های برنامه را پاک نکن.');return}
+ const payload=storageRecoveryRequired?recoveryRawData:JSON.stringify(state,null,2);
  const filename=storageRecoveryRequired?'masir-recovery-raw-'+todayISO()+'.json':'masir-backup-'+todayISO()+'.json';
  const blob=new Blob([payload],{type:'application/json'}),a=document.createElement('a');
  a.href=URL.createObjectURL(blob);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
