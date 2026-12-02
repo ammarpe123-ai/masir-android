@@ -1,7 +1,9 @@
 import fs from 'node:fs';
+import vm from 'node:vm';
 import assert from 'node:assert/strict';
 
 const html = fs.readFileSync('index.html', 'utf8');
+assert.ok(html.includes('src="storage.js"'), 'Storage module must load before the application script');
 const java = fs.readFileSync('MainActivity.java', 'utf8');
 const scriptStart = html.indexOf('<script>');
 const scriptEnd = html.indexOf('</script>', scriptStart);
@@ -22,12 +24,19 @@ assert.ok(java.includes('!isMainFrame'));
 assert.ok(java.includes('appassets.androidplatform.net'));
 console.log('PASS: native bridge is restricted to the trusted main-frame origin');
 
-const normalizerStart = html.indexOf('function fresh()');
-const normalizerEnd = html.indexOf('\nfunction load()', normalizerStart);
-assert.ok(normalizerStart >= 0 && normalizerEnd > normalizerStart);
-const normalizerSource = html.slice(normalizerStart, normalizerEnd);
-const buildNormalizer = new Function('crypto', 'todayISO', normalizerSource + '; return normalizeData;');
-const normalizeData = buildNormalizer({ randomUUID: () => 'generated-safe-id' }, () => '2026-11-29');
+const storageSource = fs.readFileSync('storage.js', 'utf8');
+const storageWindow = {};
+vm.runInNewContext(storageSource, { window: storageWindow });
+assert.equal(typeof storageWindow.MasirStorage.create, 'function');
+const storageApi = storageWindow.MasirStorage.create({
+  todayISO: () => '2026-11-29',
+  randomUUID: () => 'generated-safe-id'
+});
+const { normalizeData } = storageApi;
+for (const method of ['fresh', 'safeText', 'safeId', 'safeDate', 'safeNumber']) {
+  assert.equal(typeof storageApi[method], 'function', 'Missing storage API method: ' + method);
+}
+console.log('PASS: isolated storage module exposes the expected normalization API');
 const restored = normalizeData({
   schemaVersion: 2,
   tasks: { '2026-11-29': [{ id: '"><img src=x onerror=alert(1)>', title: '<script>alert(1)</script>', time: '99:99', area: '<b>area</b>' }] },
