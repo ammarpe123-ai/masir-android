@@ -456,3 +456,14 @@ assert.equal(bounded.habits.length, 300);
 assert.equal(bounded.projects.length, 200);
 assert.ok(Object.keys(bounded.journals).length <= 1000);
 console.log('PASS: collection size limits are enforced');
+
+const normalizedAgain = normalizeData(collections);
+assert.equal(JSON.stringify(normalizedAgain), JSON.stringify(collections),
+  'schema 7 normalization must be idempotent for already-normalized legacy data');
+const emptyState = storageApi.fresh();
+assert.equal(emptyState.schemaVersion, 7);
+for (const key of ['tasks','goals','habits','projects','journals','history','growthDismissed','focusSessions']) {
+  assert.ok(emptyState[key] !== undefined, 'fresh schema 7 state must initialize ' + key);
+}
+assert.equal(emptyState.focusActive, null);
+console.log('PASS: schema 7 normalization is idempotent and fresh state satisfies the root data contract');
