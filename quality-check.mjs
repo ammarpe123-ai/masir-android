@@ -182,7 +182,7 @@ console.log('PASS: startup recovers an interrupted restore and cleans completed 
 // Fault injection: a failed rollback must leave the recovery journal for next launch.
 const faultMap = new Map([
  ['masir_private_v1', JSON.stringify({schemaVersion:7,tasks:{new:[]},goals:[]})],
- ['masir_pre_import_backup_v1', JSON.stringify({schemaVersion:7,tasks:{old:[]},goals:[]})],
+ ['masir_pre_import_backup_v1', JSON.stringify({schemaVersion:7,tasks:{target:[]},goals:[]})],
  ['masir_restore_rollback_v1', JSON.stringify({format:'masir-restore-transaction-v1',previousRaw:JSON.stringify({schemaVersion:7,tasks:{old:[]},goals:[]})})]
 ]);
 let denyRestore = true;
