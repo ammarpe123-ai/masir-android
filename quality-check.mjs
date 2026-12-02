@@ -58,10 +58,10 @@ const loadEnd = html.indexOf('\\nfunction save()', loadStart);
 assert.ok(loadStart >= 0 && loadEnd > loadStart, 'Safe storage loader must exist');
 const loadSource = html.slice(loadStart, loadEnd);
 const buildLoader = new Function('localStorage', 'normalizeData', 'fresh', 'alert',
-  'let storageRecoveryRequired=false,recoveryRawData=null;' +
+  'const KEY=\'masir_private_v1\'; let storageRecoveryRequired=false,recoveryRawData=null;' +
   loadSource +
   '; return {load, get blocked(){return storageRecoveryRequired}, get raw(){return recoveryRawData}};');
-const corruptLoader = buildLoader({getItem: () => '{broken-json'}, value: null},
+const corruptLoader = buildLoader({getItem: () => '{broken-json}'},
   value => value, () => ({fresh: true}), () => {});
 assert.deepEqual(corruptLoader.load(), {fresh: true});
 assert.equal(corruptLoader.blocked, true);
@@ -77,7 +77,7 @@ const saveEnd = html.indexOf('\\nfunction fa(', saveStart);
 assert.ok(saveStart >= 0 && saveEnd > saveStart, 'Guarded save function must exist');
 const saveSource = html.slice(saveStart, saveEnd);
 const buildSaver = new Function('localStorage', 'render', 'syncNativeReminders', 'alert',
-  'let storageRecoveryRequired=false; const state={safe:true};' +
+  'const KEY=\'masir_private_v1\'; let storageRecoveryRequired=false; const state={safe:true};' +
   saveSource +
   '; return {save, block(){storageRecoveryRequired=true}};');
 let savedValue = null, renderCount = 0;
