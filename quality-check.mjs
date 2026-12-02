@@ -37,6 +37,28 @@ for (const method of ['fresh', 'safeText', 'safeId', 'safeDate', 'safeNumber']) 
   assert.equal(typeof storageApi[method], 'function', 'Missing storage API method: ' + method);
 }
 console.log('PASS: isolated storage module exposes the expected normalization API');
+const persisted = new Map();
+const fakeStorage = {
+  getItem(key) { return persisted.has(key) ? persisted.get(key) : null; },
+  setItem(key, value) { persisted.set(key, value); }
+};
+const persistence = storageApi.createPersistence({ storage: fakeStorage, key: 'masir_private_v1' });
+assert.equal(persistence.load().recoveryRequired, false);
+const sample = { schemaVersion: 7, goals: [] };
+assert.equal(persistence.save(sample, false).ok, true);
+assert.equal(JSON.parse(fakeStorage.getItem('masir_private_v1')).schemaVersion, 7);
+assert.equal(persistence.save(sample, true).blocked, true);
+const corruptStorage = { getItem() { return '{broken'; }, setItem() { throw new Error('must not write'); } };
+const recoveryPersistence = storageApi.createPersistence({ storage: corruptStorage, key: 'masir_private_v1' });
+const recoveryResult = recoveryPersistence.load();
+assert.equal(recoveryResult.recoveryRequired, true);
+assert.equal(recoveryResult.raw, '{broken');
+assert.equal(recoveryPersistence.save(sample, recoveryResult.recoveryRequired).blocked, true);
+const unavailableStorage = { getItem() { throw new Error('denied'); }, setItem() { throw new Error('must not write'); } };
+const unavailableResult = storageApi.createPersistence({ storage: unavailableStorage, key: 'masir_private_v1' }).load();
+assert.equal(unavailableResult.recoveryRequired, true);
+assert.equal(unavailableResult.raw, null);
+console.log('PASS: persistence adapter handles valid, corrupt, blocked, and unavailable storage');
 const restored = normalizeData({
   schemaVersion: 2,
   tasks: { '2026-11-29': [{ id: '"><img src=x onerror=alert(1)>', title: '<script>alert(1)</script>', time: '99:99', area: '<b>area</b>' }] },
