@@ -77,6 +77,7 @@
           return { data: makeFresh(), recoveryRequired: true, raw, error };
         }
       }
+      const snapshotKey = config.snapshotKey || 'masir_pre_import_backup_v1';
       function save(data, recoveryRequired) {
         if (recoveryRequired) return { ok: false, blocked: true, error: null };
         try {
@@ -86,7 +87,47 @@
           return { ok: false, blocked: false, error };
         }
       }
-      return Object.freeze({ load, save });
+      function parseImport(rawText) {
+        try {
+          const raw = JSON.parse(rawText);
+          if (!raw || typeof raw !== 'object' || Array.isArray(raw) ||
+              !raw.tasks || typeof raw.tasks !== 'object' || Array.isArray(raw.tasks) ||
+              !Array.isArray(raw.goals)) return { ok: false, data: null, error: new Error('invalid-backup') };
+          return { ok: true, data: normalize(raw), error: null };
+        } catch (error) { return { ok: false, data: null, error }; }
+      }
+      function importJSON(rawText, currentData) {
+        const parsed = parseImport(rawText);
+        if (!parsed.ok) return { ok: false, data: null, error: parsed.error, stage: 'validation' };
+        let previousRaw;
+        try { previousRaw = config.storage.getItem(config.key); }
+        catch (error) { return { ok: false, data: null, error, stage: 'read-current' }; }
+        const snapshot = previousRaw === null ? JSON.stringify(currentData ?? makeFresh()) : previousRaw;
+        try { config.storage.setItem(snapshotKey, snapshot); }
+        catch (error) { return { ok: false, data: null, error, stage: 'snapshot' }; }
+        try {
+          config.storage.setItem(config.key, JSON.stringify(parsed.data));
+          return { ok: true, data: parsed.data, error: null, stage: 'committed', rollbackFailed: false };
+        } catch (error) {
+          try {
+            if (previousRaw === null) {
+              if (typeof config.storage.removeItem !== 'function') throw new Error('removeItem-unavailable');
+              config.storage.removeItem(config.key);
+            } else config.storage.setItem(config.key, previousRaw);
+            return { ok: false, data: null, error, stage: 'write', rollbackFailed: false };
+          } catch (rollbackError) {
+            return { ok: false, data: null, error, rollbackError, stage: 'rollback', rollbackFailed: true };
+          }
+        }
+      }
+      function getSnapshot() {
+        try { return { ok: true, raw: config.storage.getItem(snapshotKey), error: null }; }
+        catch (error) { return { ok: false, raw: null, error }; }
+      }
+      function getRecoveryPayload(recoveryRequired, raw) {
+        return recoveryRequired && typeof raw === 'string' ? raw : null;
+      }
+      return Object.freeze({ load, save, parseImport, importJSON, getSnapshot, getRecoveryPayload });
     }
 
     return Object.freeze({ fresh, safeText, safeId, safeDate, safeNumber, normalizeData, createPersistence });
