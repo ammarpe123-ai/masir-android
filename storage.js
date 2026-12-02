@@ -22,14 +22,14 @@
         if (!isObject(raw.tasks)) return true;
         const keptDays = normalized.tasks;
         for (const day of Object.keys(raw.tasks)) {
-          if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(day) || !Array.isArray(raw.tasks[day])) return true;
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !Array.isArray(raw.tasks[day])) return true;
           if (!Object.prototype.hasOwnProperty.call(keptDays, day) || keptDays[day].length < raw.tasks[day].length) return true;
         }
       }
       if (raw.journals !== undefined) {
         if (!isObject(raw.journals)) return true;
         for (const [day, value] of Object.entries(raw.journals)) {
-          if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(day) || typeof value !== 'string' || !Object.prototype.hasOwnProperty.call(normalized.journals, day)) return true;
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || typeof value !== 'string' || !Object.prototype.hasOwnProperty.call(normalized.journals, day)) return true;
         }
         if (Object.keys(raw.journals).length > Object.keys(normalized.journals).length) return true;
       }
