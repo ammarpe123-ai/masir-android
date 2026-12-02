@@ -175,6 +175,7 @@ hr{opacity:.55}
 const KEY='masir_private_v1';
 const localISO=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const todayISO=()=>localISO();
+let storageRecoveryRequired=false,recoveryRawData=null;
 let state=load(), selectedDay=todayISO();
 function fresh(){return {schemaVersion:7,tasks:{},goals:[],habits:[],journals:{},history:{},growthDismissed:[],created:todayISO()}}
 function safeText(value,max,fallback=''){return typeof value==='string'?value.slice(0,max):fallback}
@@ -231,8 +232,27 @@ function normalizeData(raw){
  x.schemaVersion=7;
  return x;
 }
-function load(){try{return normalizeData(JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return fresh()}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(state));render();syncNativeReminders();return true}catch(e){alert('ذخیره‌سازی انجام نشد؛ فضای مرورگر ممکن است پر شده باشد. فوراً خروجی پشتیبان بگیر.');return false}}
+function load(){
+ let raw=null;
+ try{
+  raw=localStorage.getItem(KEY);
+  if(raw===null)return normalizeData({});
+  return normalizeData(JSON.parse(raw));
+ }catch(e){
+  storageRecoveryRequired=true;
+  recoveryRawData=raw;
+  alert('مسیر نتوانست اطلاعات ذخیره‌شده را بخواند. برای جلوگیری از بازنویسی اطلاعات قبلی، ذخیره‌سازی موقتاً متوقف شد. از بخش تنظیمات، «خروجی پشتیبان» را برای نگهداری فایل خام بازیابی دریافت کن؛ سپس یک پشتیبان معتبر وارد کن. داده‌های قبلی را پاک نکن.');
+  return fresh();
+ }
+}
+function save(){
+ if(storageRecoveryRequired){
+  alert('ذخیره‌سازی متوقف است تا اطلاعات قبلی بازیابی یا به‌صورت آگاهانه پاک‌سازی شوند. ابتدا از داده خام خروجی بگیر.');
+  return false;
+ }
+ try{localStorage.setItem(KEY,JSON.stringify(state));render();syncNativeReminders();return true}
+ catch(e){alert('ذخیره‌سازی انجام نشد؛ فضای مرورگر ممکن است پر شده باشد. فوراً خروجی پشتیبان بگیر.');return false}
+}
 function fa(n){return new Intl.NumberFormat('fa-IR').format(n)}
 function pct(a,b){return b?Math.round(a/b*100):0}
 function showPage(p){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===p));document.querySelectorAll('.nav button').forEach(x=>{const active=x.dataset.page===p;x.classList.toggle('active',active);if(active)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});if(p==='journal')loadJournal();if(p==='goals')renderGoals();if(p==='insights'){renderInsights();drawChart()}if(p==='week')renderWeekly();if(p==='priorities')renderPriorities();if(p==='focus')renderFocus();if(p==='projects')renderProjects()}
@@ -463,9 +483,32 @@ async function checkDueReminders(){if(nativeBridgeAvailable())return;if(!('Notif
 function scheduleReminder(){if(reminderTimer){clearInterval(reminderTimer);reminderTimer=null}if(nativeBridgeAvailable()){syncNativeReminders();if(notifyState)notifyState.textContent='یادآوری‌ها توسط زمان‌بند بومی اندروید مدیریت می‌شوند؛ اعلان تکراری مرورگر غیرفعال است.';return}checkDueReminders();reminderTimer=setInterval(checkDueReminders,15000)}
 enableNotify.onclick=async()=>{if(nativeBridgeAvailable()){notifyState.textContent='اعلان بومی فعال است؛ یادآوری‌ها حتی پس از بستن برنامه زمان‌بندی می‌شوند. برای آزمایش، دکمه آزمایش اعلان را بزن.';syncNativeReminders();return}if(!('Notification'in window)){notifyState.textContent='این مرورگر اعلان را پشتیبانی نمی‌کند.';return}let p=await Notification.requestPermission();notifyState.textContent=p==='granted'?'اجازه اعلان فعال شد. برای یادآوری زمان‌دار، برنامه باید باز بماند.':'اجازه اعلان داده نشد.';scheduleReminder()};
 testNotify.onclick=()=>{if(!postNativeMessage('testNotification'))notify('مسیر','اعلان آزمایشی؛ یک قدم جلوتر.')};
-exportData.onclick=()=>{let blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='masir-backup-'+todayISO()+'.json';a.click();URL.revokeObjectURL(a.href)};
-importFile.onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;try{if(f.size>5*1024*1024)throw Error('oversized');const raw=JSON.parse(await f.text());if(!raw||typeof raw!=='object'||Array.isArray(raw)||!raw.tasks||typeof raw.tasks!=='object'||Array.isArray(raw.tasks)||!Array.isArray(raw.goals))throw Error('invalid');if(confirm('اطلاعات فعلی با پشتیبان جایگزین شود؟')){const previous=state;state=normalizeData(raw);if(save())alert('بازیابی انجام شد.');else{state=previous;render()}}}catch(err){alert('فایل پشتیبان معتبر نیست یا حجم آن بیش از حد مجاز است.')}finally{e.target.value=''}};
-clearData.onclick=()=>{if(confirm('تمام هدف‌ها، برنامه‌ها و ژورنال‌ها برای همیشه از این مرورگر حذف شوند؟')){state=fresh();save()}};
+exportData.onclick=()=>{
+ const payload=storageRecoveryRequired&&recoveryRawData!==null?recoveryRawData:JSON.stringify(state,null,2);
+ const filename=storageRecoveryRequired?'masir-recovery-raw-'+todayISO()+'.json':'masir-backup-'+todayISO()+'.json';
+ const blob=new Blob([payload],{type:'application/json'}),a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+importFile.onchange=async e=>{
+ const f=e.target.files&&e.target.files[0];if(!f)return;
+ try{
+  if(f.size>5*1024*1024)throw Error('oversized');
+  const raw=JSON.parse(await f.text());
+  if(!raw||typeof raw!=='object'||Array.isArray(raw)||!raw.tasks||typeof raw.tasks!=='object'||Array.isArray(raw.tasks)||!Array.isArray(raw.goals))throw Error('invalid');
+  const restored=normalizeData(raw);
+  if(!confirm('اطلاعات فعلی با پشتیبان جایگزین شود؟ ابتدا یک نسخه پشتیبان داخلی از اطلاعات فعلی نگهداری می‌شود.'))return;
+  const previousRaw=localStorage.getItem(KEY);
+  const rollbackSnapshot=previousRaw===null?JSON.stringify(state):previousRaw;
+  try{localStorage.setItem('masir_pre_import_backup_v1',rollbackSnapshot)}
+  catch(backupError){alert('به دلیل کمبود فضای ذخیره‌سازی، نسخه پشتیبان داخلی ساخته نشد؛ بازیابی انجام نشد و اطلاعات فعلی دست‌نخورده ماند. ابتدا فضا آزاد کن یا از اطلاعات خروجی بگیر.');return}
+  const previous=state,wasRecoveryRequired=storageRecoveryRequired,previousRecoveryRaw=recoveryRawData;
+  state=restored;storageRecoveryRequired=false;recoveryRawData=null;
+  if(save())alert('بازیابی انجام شد. نسخه قبلی در پشتیبان داخلی پیش از بازیابی نگهداری شد.');
+  else{state=previous;storageRecoveryRequired=wasRecoveryRequired;recoveryRawData=previousRecoveryRaw;render()}
+ }catch(err){alert('فایل پشتیبان معتبر نیست یا حجم آن بیش از حد مجاز است.')}
+ finally{e.target.value=''}
+};
+clearData.onclick=()=>{if(confirm('تمام هدف‌ها، برنامه‌ها و ژورنال‌ها برای همیشه از این مرورگر حذف شوند؟ این کار داده ذخیره‌شده خراب را نیز جایگزین می‌کند.')){storageRecoveryRequired=false;recoveryRawData=null;state=fresh();save()}};
 function syncNativeReminders(){if(!nativeBridgeAvailable())return;try{const out=[];for(const [day,items] of Object.entries(state.tasks||{})){for(const t of items||[]){if(t.done||!t.time||!/^\d{4}-\d{2}-\d{2}$/.test(day))continue;const [y,m,d]=day.split('-').map(Number),[hh,mm]=t.time.split(':').map(Number),when=new Date(y,m-1,d,hh,mm,0,0).getTime();if(when>Date.now())out.push({id:String(t.id),title:String(t.title||'یادآوری مسیر').slice(0,90),when});}}postNativeMessage('syncReminders',out);}catch(e){if(notifyState)notifyState.textContent='زمان‌بندی یادآوری بومی با خطا روبه‌رو شد.'}}
 
 let focusInterval=null,focusActive=null;
