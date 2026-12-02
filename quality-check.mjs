@@ -298,7 +298,7 @@ assert.ok(html.includes("document.getElementById('exportPreImportBackup').onclic
 assert.ok(html.includes("document.getElementById('restorePreImportBackup').onclick"), 'Previous backup restore action must be wired');
 assert.ok(storageSource.includes('for (const key of [rollbackKey, snapshotKey, config.key])'), 'Reset must remove rollback journal, snapshot, then active data');
 assert.ok(storageSource.includes('resetIntentKey'), 'Reset intent must guard startup from replaying a stale rollback journal');
-console.log('PASS: previous restore snapshot can be exported, restored, and removed only by explicit full reset');\n
+console.log('PASS: previous restore snapshot can be exported, restored, and removed only by explicit full reset');
 assert.ok(storageSource.includes('function resetData()'), 'Storage engine must expose a guarded reset operation');
 function makeResetHarness(failKey) {
   const map = new Map([
