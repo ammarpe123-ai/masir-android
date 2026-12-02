@@ -47,7 +47,8 @@ jobs:
 
           cp AndroidManifest.xml app/src/main/AndroidManifest.xml
           cp MainActivity.java BootReceiver.java ReminderReceiver.java ReminderScheduler.java app/src/main/java/ir/masir/app/
-          cp index.html icon-192.png icon-512.png app/src/main/assets/
+          test -s storage.js
+          cp index.html storage.js icon-192.png icon-512.png app/src/main/assets/
           cp styles.xml app/src/main/res/values/styles.xml
           cp app_icon.png app/src/main/res/drawable/app_icon.png
 
