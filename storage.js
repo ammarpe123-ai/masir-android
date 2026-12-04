@@ -67,7 +67,7 @@
      x.growthDismissed=Array.isArray(raw.growthDismissed)?[...new Set(raw.growthDismissed.filter(v=>typeof v==='string'&&v.length<=80))].slice(-100):[];
      const taskSource=raw.tasks&&typeof raw.tasks==='object'&&!Array.isArray(raw.tasks)?raw.tasks:{};
      x.tasks=Object.create(null);
-     for(const day of Object.keys(taskSource).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)).slice(-1500)){
+     for(const day of Object.keys(taskSource).filter(d=>safeDate(d)===d).slice(-1500)){
       const items=taskSource[day];
       if(!Array.isArray(items))continue;
       x.tasks[day]=items.slice(0,100).filter(t=>t&&typeof t==='object'&&!Array.isArray(t)&&typeof t.title==='string').map(t=>({
@@ -96,7 +96,7 @@
      })).filter(p=>p.title);
      const journalSource=raw.journals&&typeof raw.journals==='object'&&!Array.isArray(raw.journals)?raw.journals:{};
      x.journals=Object.create(null);
-     for(const day of Object.keys(journalSource).filter(d=>safeDate(d)).slice(-1000)){
+     for(const day of Object.keys(journalSource).filter(d=>safeDate(d)===d).slice(-1000)){
       if(typeof journalSource[day]==='string')x.journals[day]=journalSource[day].slice(0,10000);
      }
      x.history=raw.history&&typeof raw.history==='object'&&!Array.isArray(raw.history)?{...raw.history}:Object.create(null);
