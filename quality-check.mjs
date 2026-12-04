@@ -55,6 +55,11 @@ assert.equal(storageApi.fresh().projects.length, 0, 'fresh projects must start e
 assert.equal(Array.isArray(storageApi.fresh().focusSessions), true, 'fresh state must initialize focus sessions as an array');
 assert.equal(storageApi.fresh().focusSessions.length, 0, 'fresh focus sessions must start empty');
 assert.equal(storageApi.fresh().focusActive, null, 'fresh state must initialize inactive focus state');
+assert.equal(storageApi.safeDate('2024-02-29'), '2024-02-29', 'leap-day dates must remain valid');
+assert.equal(storageApi.safeDate('2026-02-29', 'fallback'), 'fallback', 'non-leap February 29 must be rejected');
+assert.equal(storageApi.safeDate('2026-02-30', 'fallback'), 'fallback', 'impossible calendar days must be rejected');
+assert.equal(storageApi.safeDate('2026-13-01', 'fallback'), 'fallback', 'out-of-range months must be rejected');
+assert.equal(storageApi.safeDate('0000-01-01', 'fallback'), 'fallback', 'year zero must be rejected');
 console.log('PASS: isolated storage module exposes the expected normalization API');
 const persisted = new Map();
 const fakeStorage = {
@@ -493,12 +498,13 @@ const lossyRaw = {
   schemaVersion: 7,
   tasks: {
     '2026-01-02': Array.from({ length: 101 }, (_, i) => ({ id: 'overflow_' + i, title: 'task ' + i })),
-    'bad-day': [{ id: 'bad_date_task', title: 'must remain recoverable' }]
+    'bad-day': [{ id: 'bad_date_task', title: 'must remain recoverable' }],
+    '2026-02-30': [{ id: 'impossible_day', title: 'calendar-invalid day' }]
   },
   goals: Array.from({ length: 301 }, (_, i) => ({ id: 'goal_' + i, title: 'goal ' + i, current: 0, target: 1 })),
   habits: [{ id: 'bad_habit', title: 42 }],
   projects: [],
-  journals: { 'not-a-date': 'preserve this journal', '2026-01-02': 42 },
+  journals: { 'not-a-date': 'preserve this journal', '2026-02-30': 'invalid calendar date', '2026-01-02': 42 },
   focusSessions: [{ id: 'bad_focus', durationSeconds: -1, elapsedSeconds: 0 }]
 };
 const lossyNormalized = normalizeData(lossyRaw);
