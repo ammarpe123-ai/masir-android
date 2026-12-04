@@ -509,6 +509,8 @@ const lossyRaw = {
 };
 const lossyNormalized = normalizeData(lossyRaw);
 assert.ok(lossyNormalized.__masirQuarantineV1, 'lossy normalization must attach a raw recovery payload');
+assert.equal(lossyNormalized.tasks['2026-02-30'], undefined, 'impossible calendar task keys must not enter active data');
+assert.equal(lossyNormalized.journals['2026-02-30'], undefined, 'impossible calendar journal keys must not enter active data');
 assert.equal(lossyNormalized.__masirQuarantineV1.version, 1);
 assert.equal(JSON.stringify(lossyNormalized.__masirQuarantineV1.raw), JSON.stringify(lossyRaw),
   'quarantine must preserve the complete original payload without alteration');
