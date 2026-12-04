@@ -17,9 +17,17 @@ assert.equal(typeof coreWindow.MasirCore.localISO, 'function');
 assert.equal(coreWindow.MasirCore.localISO(new Date(2026, 0, 5)), '2026-01-05');
 assert.equal(coreWindow.MasirCore.pct(1, 4), 25);
 assert.equal(coreWindow.MasirCore.pct(0, 0), 0);
+assert.equal(coreWindow.MasirCore.dateDistance('2026-03-01', new Date(Date.UTC(2026, 1, 28))), 1);
+assert.equal(coreWindow.MasirCore.dateDistance('2024-02-29', new Date(Date.UTC(2024, 1, 28))), 1);
+assert.equal(coreWindow.MasirCore.dateDistance('2026-02-29', new Date(Date.UTC(2026, 1, 28))), null);
+assert.equal(coreWindow.MasirCore.dateDistance('2026-02-30', new Date(Date.UTC(2026, 1, 28))), null);
+assert.equal(coreWindow.MasirCore.dateDistance('2026-13-01', new Date(Date.UTC(2026, 1, 28))), null);
+assert.equal(coreWindow.MasirCore.dateDistance('0000-01-01', new Date(Date.UTC(2026, 1, 28))), null);
 assert.equal(coreWindow.MasirCore.fa(123), new Intl.NumberFormat('fa-IR').format(123));
 assert.ok(Object.isFrozen(coreWindow.MasirCore), 'application core API must be immutable');
 assert.ok(html.includes('src="app-core.js"'), 'application core must load as a separate local asset');
+assert.ok(html.includes('safeDate(date.trim())!==date.trim()'), 'goal editing must reject impossible calendar dates');
+assert.ok(html.includes('dateDistance(dateString,new Date())'), 'project risk calculations must use validated calendar dates');
 assert.ok(html.indexOf('src="storage.js"') < html.indexOf('src="app-core.js"'),
   'storage and application core must load before inline application code');
 console.log('PASS: extracted application core utilities preserve behavior and load order');
