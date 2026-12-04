@@ -168,73 +168,44 @@ hr{opacity:.55}
 <section class="page" id="habits"><div class="grid"><div class="card span4"><h2>عادت تازه</h2><form id="habitForm"><label>نام عادت</label><input class="field" id="habitTitle" required maxlength="70" placeholder="مثلاً تمرین روزانه پایتون"><label>حوزه</label><select class="field" id="habitArea"><option>سلامت و ورزش</option><option>برنامه‌نویسی</option><option>یادگیری</option><option>درآمد</option><option>شخصی</option></select><label>هدف هفتگی (روز)</label><select class="field" id="habitTarget"><option value="1">۱ روز</option><option value="2">۲ روز</option><option value="3">۳ روز</option><option value="4">۴ روز</option><option value="5" selected>۵ روز</option><option value="6">۶ روز</option><option value="7">۷ روز</option></select><button class="btn">ثبت عادت</button></form><p class="muted small">عادت‌ها مستقل از برنامه روزانه ثبت می‌شوند؛ انجام هر عادت را فقط یک‌بار در روز علامت بزن.</p></div><div class="card span8"><div class="row"><div><h2>پیگیری عادت‌ها</h2><div class="muted small">پیوستگی مهم‌تر از بی‌نقص بودن است.</div></div><span class="pill" id="habitSummary">۰ عادت</span></div><div id="habitList" class="empty">هنوز عادتی ثبت نکرده‌ای.</div></div><div class="card span12"><h2>عملکرد هفت روز اخیر</h2><div id="habitWeek" class="kpis"><div class="empty">با ثبت عادت‌ها، گزارش هفتگی اینجا نمایش داده می‌شود.</div></div></div></div></section>
 <section class="page" id="journal"><div class="card"><h2>ژورنال شخصی</h2><label>تاریخ یادداشت</label><input class="field" id="journalDate" type="date"><label>امروز چه گذشت؟ چه یاد گرفتی؟ چه چیزی باید اصلاح شود؟</label><textarea class="field" id="journalText" placeholder="صادقانه بنویس؛ این دفتر برای قضاوت کردن نیست، برای دیدن واقعیت است."></textarea><div class="row"><span class="muted small" id="journalStatus">ذخیره خودکار پس از فشردن دکمه</span><button class="btn" id="saveJournal">ذخیره یادداشت</button></div></div></section>
 <section class="page" id="insights"><div class="grid"><div class="card span12"><h2>تصویر واقعی از روند تو</h2><div class="notice">پیش‌بینی‌ها فقط وقتی معتبرتر می‌شوند که چند هفته داده واقعی ثبت کرده باشی. برای هدف‌های عددی، برنامه نرخ تغییر را از تاریخچه به دست می‌آورد؛ برای عادت‌ها، درصد پایبندی را تحلیل می‌کند.</div><div class="kpis"><div class="kpi"><span class="muted small">میانگین انجام کارها (۷ روز)</span><b id="weekRate">—</b></div><div class="kpi"><span class="muted small">روزهای دارای ثبت</span><b id="activeDays">۰</b></div><div class="kpi"><span class="muted small">کل کارهای تکمیل‌شده</span><b id="doneTotal">۰</b></div></div></div><div class="card span12"><div class="row"><div><h2>گزارش عملکرد ۳۰ روزه</h2><div class="muted small">مقایسهٔ نیمهٔ اخیر با نیمهٔ قبلی و الگوی عملکرد روزهای هفته</div></div><span class="pill" id="performancePeriodLabel">۳۰ روز اخیر</span></div><div id="performancePeriodKpis" class="kpis"></div><div id="performancePeriodSummary" class="muted small"></div><div id="performanceWeekdayList"></div></div><div class="card span12"><h2>روند عملکرد روزانه</h2><canvas id="chart" width="900" height="240"></canvas><div class="muted small">درصد کارهای تکمیل‌شده در ۱۴ روز اخیر</div></div><div class="card span12"><div class="row"><div><h2>مرکز تحلیل اهداف</h2><div class="muted small">وضعیت، پیشرفت و تغییرات ثبت‌شدهٔ همهٔ هدف‌ها در یک نگاه</div></div><span class="pill" id="goalAnalyticsCount">۰ هدف</span></div><div id="goalAnalyticsKpis" class="kpis"></div><div id="goalAnalyticsList"></div><p class="muted small" style="margin-top:12px">روند فقط از ثبت‌های واقعی تاریخچه محاسبه می‌شود؛ نبود داده به‌معنای توقف پیشرفت نیست.</p></div><div class="card span12"><div class="row"><div><h2>تحلیل پایبندی عادت‌ها</h2><div class="muted small">مقایسهٔ ثبت‌های ۳۰ روز اخیر با هدف هفتگی هر عادت</div></div><span class="pill" id="habitAnalyticsCount">۰ عادت</span></div><div id="habitAnalyticsKpis" class="kpis"></div><div id="habitAnalyticsList"></div></div><div class="card span12"><div class="row"><div><h2>تحلیل بار کاری و تراکم برنامه</h2><div class="muted small">حجم کارهای ثبت‌شده، کارهای باز و روزهای پرتراکم در ۳۰ روز اخیر</div></div><span class="pill">۳۰ روز اخیر</span></div><div id="workloadAnalyticsKpis" class="kpis"></div><div id="workloadAnalyticsSummary" class="muted small"></div><div id="workloadAnalyticsDays"></div></div><div class="card span12"><div class="row"><div><h2>توازن عملکرد حوزه‌ها</h2><div class="muted small">مقایسه سهم کارها و نرخ تکمیل هر حوزه در ۳۰ روز اخیر</div></div><span class="pill">۳۰ روز اخیر</span></div><div id="areaBalanceKpis" class="kpis"></div><div id="areaBalanceSummary" class="muted small"></div><div id="areaBalanceList"></div></div><div class="card span12"><div class="row"><div><h2>اثربخشی اولویت‌ها و فوریت‌ها</h2><div class="muted small">مقایسهٔ نرخ تکمیل کارهای مهم و فوری با سایر کارها در ۳۰ روز اخیر</div></div><span class="pill">۳۰ روز اخیر</span></div><div id="priorityEffectKpis" class="kpis"></div><div id="priorityEffectSummary" class="muted small"></div><div id="priorityEffectList"></div></div><div class="card span12"><div class="row"><div><h2>رصد ماندگاری کارهای باز</h2><div class="muted small">سن تعهدهای انجام‌نشده بر اساس تاریخ برنامه‌ریزی‌شده</div></div><span class="pill">کارهای باز</span></div><div id="taskAgingKpis" class="kpis"></div><div id="taskAgingSummary" class="muted small"></div><div id="taskAgingList"></div></div><div class="card span12"><div class="row"><div><h2>زمان‌بندی کارهای مهم و فوری</h2><div class="muted small">مقایسهٔ نرخ تکمیل کارهای مهم و فوری در بازه‌های زمانی مختلف؛ ۹۰ روز اخیر</div></div><span class="pill">تحلیل زمان × اولویت</span></div><div id="priorityTimeKpis" class="kpis"></div><div id="priorityTimeSummary" class="muted small"></div><div id="priorityTimeList"></div></div><div class="card span12"><h2>پیش‌بینی اهداف عددی</h2><div class="muted small">مدل از رگرسیون خطی روی ثبت‌های زمانی استفاده می‌کند و سناریوها را جدا نشان می‌دهد. داده کم یا پراکنده با اطمینان پایین علامت‌گذاری می‌شود.</div><div id="forecasts" class="empty">برای دریافت پیش‌بینی، یک هدف عددی ثبت کن و مقدار فعلی آن را در طول زمان به‌روزرسانی کن.</div></div><div class="card span12"><h2>پایبندی هفتگی</h2><div id="weeklyBreakdown" class="empty">با ثبت برنامه‌های روزانه، گزارش هفتگی اینجا نمایش داده می‌شود.</div></div><div class="card span12"><h2>پیشنهاد زمان مناسب</h2><p class="muted small">بر اساس زمان کارهایی که ثبت کرده‌ای و میزان تکمیل آن‌ها؛ این پیشنهاد توصیفی است و با دادهٔ بیشتر دقیق‌تر می‌شود.</p><div id="smartSchedule" class="empty">برای تحلیل زمان‌بندی، چند کار زمان‌دار ثبت کن.</div></div><div class="card span12"><h2>هشدار زودهنگام پروژه‌ها</h2><p class="muted small">مهلت پروژه‌ها و نقاط عطف بررسی می‌شوند تا کارهای در معرض تأخیر زودتر مشخص شوند. تحلیل کاملاً محلی است.</p><div id="projectRiskInsights" class="empty">در حال بررسی وضعیت پروژه‌ها...</div></div><div class="card span12"><h2>بازچینی هوشمند کارها</h2><p class="muted small">کارهای انجام‌نشدهٔ روزهای اخیر را با توجه به فوریت، اهمیت و میزان عقب‌ماندگی مرتب می‌کند. هیچ کاری خودکار حذف یا جابه‌جا نمی‌شود.</p><div id="adaptiveTaskPlan" class="empty">در حال تحلیل کارهای باز...</div></div><div class="card span12"><h2>گام بعدی پیشنهادی</h2><p class="muted small">پیشنهادها از روی اهداف، عادت‌ها، کارها، پروژه‌ها و جلسات تمرکز همین دستگاه ساخته می‌شوند. هر پیشنهاد قابل رد کردن است و هیچ تغییری خودکار انجام نمی‌شود.</p><div id="growthRecommendations" class="empty">در حال بررسی روند رشد...</div></div></div></section>
-<section class="page" id="settings"><div class="card"><h2>تنظیمات و داده‌ها</h2><div class="notice">تمام اطلاعات این نسخه در حافظه محلی همین مرورگر ذخیره می‌شود. پاک‌کردن داده‌های مرورگر یا حذف برنامه ممکن است اطلاعات را از بین ببرد؛ مرتب خروجی پشتیبان بگیر.</div><h3>یادآوری هوشمند</h3><p class="muted small">برای اعلان‌ها باید اجازه مرورگر را بدهی. اعلان‌های زمان‌بندی‌شده در نسخه وب به باز بودن/پشتیبانی مرورگر وابسته‌اند و هنوز جایگزین مطمئن آلارم بومی اندروید نیستند.</p><div class="actions"><button class="btn" id="enableNotify">فعال‌سازی اعلان‌ها</button><button class="btn ghost" id="testNotify">آزمایش اعلان</button></div><p class="muted small" id="notifyState"></p><hr style="border-color:var(--line);margin:22px 0"><h3>پشتیبان‌گیری</h3><div class="actions"><button class="btn" id="exportData">خروجی پشتیبان (JSON)</button><label class="btn ghost" for="importFile">بازیابی پشتیبان</label><input id="importFile" type="file" accept="application/json" hidden></div><p class="muted small">پشتیبان را در جای امن نگه دار؛ فایل خروجی رمزگذاری نشده است.</p><hr style="border-color:var(--line);margin:22px 0"><button class="btn danger" id="clearData">حذف تمام داده‌ها</button></div></section>
+<section class="page" id="settings"><div class="card"><h2>تنظیمات و داده‌ها</h2><div class="notice">تمام اطلاعات این نسخه در حافظه محلی همین مرورگر ذخیره می‌شود. پاک‌کردن داده‌های مرورگر یا حذف برنامه ممکن است اطلاعات را از بین ببرد؛ مرتب خروجی پشتیبان بگیر.</div><h3>یادآوری هوشمند</h3><p class="muted small">برای اعلان‌ها باید اجازه مرورگر را بدهی. اعلان‌های زمان‌بندی‌شده در نسخه وب به باز بودن/پشتیبانی مرورگر وابسته‌اند و هنوز جایگزین مطمئن آلارم بومی اندروید نیستند.</p><div class="actions"><button class="btn" id="enableNotify">فعال‌سازی اعلان‌ها</button><button class="btn ghost" id="testNotify">آزمایش اعلان</button></div><p class="muted small" id="notifyState"></p><hr style="border-color:var(--line);margin:22px 0"><h3>پشتیبان‌گیری</h3><div class="actions"><button class="btn" id="exportData">خروجی پشتیبان (JSON)</button><label class="btn ghost" for="importFile">بازیابی پشتیبان</label><input id="importFile" type="file" accept="application/json" hidden></div><div class="actions"><button class="btn ghost" id="exportPreImportBackup">دریافت نسخه قبل از آخرین بازیابی</button><button class="btn ghost" id="restorePreImportBackup">بازگردانی نسخه قبلی</button></div><p class="muted small">پشتیبان را در جای امن نگه دار؛ فایل خروجی رمزگذاری نشده است.</p><hr style="border-color:var(--line);margin:22px 0"><button class="btn danger" id="clearData">حذف تمام داده‌ها</button></div></section>
 <div class="bottomnote">مسیر نسخه ۱.۰ · داده‌ها متعلق به خودت هستند.</div>
 </main>
+<script src="storage.js"></script>
+<script src="app-core.js"></script>
 <script>
 const KEY='masir_private_v1';
-const localISO=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-const todayISO=()=>localISO();
+const {localISO,todayISO,fa,pct,dateDistance}=window.MasirCore;
+let storageRecoveryRequired=false,recoveryRawData=null;
+const storagePersistence=window.MasirStorage.createPersistence({
+ storage:{getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value),removeItem:key=>localStorage.removeItem(key)},
+ key:KEY,
+ snapshotKey:'masir_pre_import_backup_v1'
+});
 let state=load(), selectedDay=todayISO();
-function fresh(){return {schemaVersion:7,tasks:{},goals:[],habits:[],journals:{},history:{},growthDismissed:[],created:todayISO()}}
-function safeText(value,max,fallback=''){return typeof value==='string'?value.slice(0,max):fallback}
-function safeId(value){return typeof value==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(value)?value:crypto.randomUUID()}
-function safeDate(value,fallback=''){return typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)?value:fallback}
-function safeNumber(value,fallback=0,min=-1000000000,max=1000000000){const n=Number(value);return Number.isFinite(n)?Math.max(min,Math.min(max,n)):fallback}
-function normalizeData(raw){
- const base=fresh();
- if(!raw||typeof raw!=='object'||Array.isArray(raw))return base;
- const x={...base};
- x.created=safeDate(raw.created,todayISO());
- x.growthDismissed=Array.isArray(raw.growthDismissed)?[...new Set(raw.growthDismissed.filter(v=>typeof v==='string'&&v.length<=80))].slice(-100):[];
- const taskSource=raw.tasks&&typeof raw.tasks==='object'&&!Array.isArray(raw.tasks)?raw.tasks:{};
- x.tasks=Object.create(null);
- for(const day of Object.keys(taskSource).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)).slice(-1500)){
-  const items=taskSource[day];
-  if(!Array.isArray(items))continue;
-  x.tasks[day]=items.slice(0,100).filter(t=>t&&typeof t==='object'&&!Array.isArray(t)&&typeof t.title==='string').map(t=>({
-   id:safeId(t.id),title:safeText(t.title,90).trim(),time:typeof t.time==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(t.time)?t.time:'',
-   area:safeText(t.area,40,'شخصی'),importance:t.importance==='high'?'high':'normal',urgency:t.urgency==='high'?'high':'normal',
-   done:!!t.done,created:safeNumber(t.created,Date.now(),0,Number.MAX_SAFE_INTEGER)
-  })).filter(t=>t.title);
+const {fresh,safeText,safeId,safeDate,safeNumber,normalizeData}=window.MasirStorage.create({
+ todayISO,
+ randomUUID:()=>crypto.randomUUID()
+});
+function load(){
+ const result=storagePersistence.load();
+ storageRecoveryRequired=result.recoveryRequired;
+ recoveryRawData=result.raw;
+ if(result.recoveryRequired){
+  alert('مسیر نتوانست اطلاعات ذخیره‌شده را بخواند. برای جلوگیری از بازنویسی اطلاعات قبلی، ذخیره‌سازی موقتاً متوقف شد. از بخش تنظیمات، «خروجی پشتیبان» را برای نگهداری فایل خام بازیابی دریافت کن؛ سپس یک پشتیبان معتبر وارد کن. داده‌های قبلی را پاک نکن.');
+ }else if(result.data&&result.data.__masirQuarantineV1){
+  alert('بخشی از داده‌ها در بررسی ساختار، نامعتبر یا بیش از محدودیت مجموعه‌ها تشخیص داده شد. نسخه خام و کامل داده قبلی داخل پشتیبان JSON محافظت شده است. پیش از ادامه کار، از تنظیمات گزینه «خروجی پشتیبان (JSON)» را بزن و فایل را در جای امن نگه دار.');
  }
- x.goals=Array.isArray(raw.goals)?raw.goals.slice(0,300).filter(g=>g&&typeof g==='object'&&!Array.isArray(g)&&typeof g.title==='string'&&Number.isFinite(Number(g.current))&&Number.isFinite(Number(g.target))).map(g=>({
-  id:safeId(g.id),title:safeText(g.title,100).trim(),description:safeText(g.description,500),area:safeText(g.area,50,'شخصی'),
-  priority:['high','normal','low'].includes(g.priority)?g.priority:'normal',status:g.status==='paused'?'paused':'active',
-  current:safeNumber(g.current),target:safeNumber(g.target,1),unit:safeText(g.unit,30),date:safeDate(g.date),created:safeDate(g.created,todayISO()),
-  milestones:Array.isArray(g.milestones)?g.milestones.slice(0,200).filter(m=>m&&typeof m==='object'&&!Array.isArray(m)&&typeof m.title==='string').map(m=>({id:safeId(m.id),title:safeText(m.title,100).trim(),done:!!m.done})).filter(m=>m.title):[],
-  logs:Array.isArray(g.logs)?g.logs.slice(-1000).filter(v=>v&&typeof v==='object'&&safeDate(v.date)&&Number.isFinite(Number(v.value))).map(v=>({date:safeDate(v.date),value:safeNumber(v.value)})):[]
- })).filter(g=>g.title):[];
- x.habits=Array.isArray(raw.habits)?raw.habits.slice(0,300).filter(h=>h&&typeof h==='object'&&!Array.isArray(h)&&typeof h.title==='string').map(h=>({
-  id:safeId(h.id),title:safeText(h.title,70).trim(),area:safeText(h.area,40,'شخصی'),
-  weeklyTarget:safeNumber(h.weeklyTarget,5,1,7),
-  logs:Array.isArray(h.logs)?[...new Set(h.logs.filter(d=>safeDate(d)))].sort().slice(-1500):[]
- })).filter(h=>h.title):[];
- const projectSource=Array.isArray(raw.projects)?raw.projects:[];
- x.projects=projectSource.slice(0,200).filter(p=>p&&typeof p==='object'&&!Array.isArray(p)&&typeof p.title==='string').map(p=>({
-  id:safeId(p.id),title:safeText(p.title,80).trim(),description:safeText(p.description,300),deadline:safeDate(p.deadline),
-  created:safeDate(p.created,todayISO()),
-  milestones:Array.isArray(p.milestones)?p.milestones.slice(0,200).filter(m=>m&&typeof m==='object'&&!Array.isArray(m)&&typeof m.title==='string').map(m=>({id:safeId(m.id),title:safeText(m.title,100).trim(),due:safeDate(m.due),done:!!m.done})).filter(m=>m.title):[]
- })).filter(p=>p.title);
- const journalSource=raw.journals&&typeof raw.journals==='object'&&!Array.isArray(raw.journals)?raw.journals:{};
- x.journals=Object.create(null);
- for(const day of Object.keys(journalSource).filter(d=>safeDate(d)).slice(-1000)){
-  if(typeof journalSource[day]==='string')x.journals[day]=journalSource[day].slice(0,10000);
- }
- x.history=Object.create(null);
- x.focusSessions=Array.isArray(raw.focusSessions)?raw.focusSessions.slice(-500).filter(v=>v&&typeof v==='object'&&!Array.isArray(v)&&Number.isFinite(Number(v.durationSeconds))&&Number(v.durationSeconds)>0&&Number.isFinite(Number(v.elapsedSeconds))).map(v=>({
-  id:safeId(v.id),title:safeText(v.title,90,'جلسه تمرکز'),date:safeDate(v.date,todayISO()),
-  durationSeconds:safeNumber(v.durationSeconds,1,1,7200),elapsedSeconds:safeNumber(v.elapsedSeconds,0,0,7200),
-  completed:!!v.completed,endedAt:safeNumber(v.endedAt,Date.now(),0,Number.MAX_SAFE_INTEGER)
- })): [];
- x.focusActive=null;
- x.schemaVersion=7;
- return x;
+ return result.data;
 }
-function load(){try{return normalizeData(JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return fresh()}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(state));render();syncNativeReminders();return true}catch(e){alert('ذخیره‌سازی انجام نشد؛ فضای مرورگر ممکن است پر شده باشد. فوراً خروجی پشتیبان بگیر.');return false}}
-function fa(n){return new Intl.NumberFormat('fa-IR').format(n)}
-function pct(a,b){return b?Math.round(a/b*100):0}
+function save(){
+ const result=storagePersistence.save(state,storageRecoveryRequired);
+ if(!result.ok){
+  alert(result.blocked?'ذخیره‌سازی متوقف است تا اطلاعات قبلی بازیابی یا به‌صورت آگاهانه پاک‌سازی شوند. ابتدا از داده خام خروجی بگیر.':'ذخیره‌سازی انجام نشد؛ فضای مرورگر ممکن است پر شده باشد. فوراً خروجی پشتیبان بگیر.');
+  return false;
+ }
+ render();syncNativeReminders();return true;
+}
 function showPage(p){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===p));document.querySelectorAll('.nav button').forEach(x=>{const active=x.dataset.page===p;x.classList.toggle('active',active);if(active)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});if(p==='journal')loadJournal();if(p==='goals')renderGoals();if(p==='insights'){renderInsights();drawChart()}if(p==='week')renderWeekly();if(p==='priorities')renderPriorities();if(p==='focus')renderFocus();if(p==='projects')renderProjects()}
 document.getElementById('nav').addEventListener('click',e=>{let b=e.target.closest('button[data-page]');if(b)showPage(b.dataset.page)});
 function tasksFor(day){return state.tasks[day]||[]}
@@ -244,7 +215,7 @@ document.getElementById('taskForm').addEventListener('submit',e=>{e.preventDefau
 document.getElementById('taskList').addEventListener('change',e=>{if(e.target.dataset.task){let t=tasksFor(selectedDay).find(x=>x.id===e.target.dataset.task);if(t){t.done=e.target.checked;save();renderDay()}}});
 document.getElementById('taskList').addEventListener('click',e=>{let id=e.target.dataset.delete;if(id){state.tasks[selectedDay]=tasksFor(selectedDay).filter(t=>t.id!==id);save();renderDay()}});
 
-function dateDistanceFromToday(dateString){if(!/^\d{4}-\d{2}-\d{2}$/.test(dateString||''))return null;const [y,m,d]=dateString.split('-').map(Number),target=Date.UTC(y,m-1,d),now=new Date(),today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());return Math.round((target-today)/86400000)}
+function dateDistanceFromToday(dateString){return dateDistance(dateString,new Date())}
 function assessProjectRisk(project){const milestones=Array.isArray(project.milestones)?project.milestones:[],open=milestones.filter(m=>!m.done),late=open.filter(m=>m.due&&dateDistanceFromToday(m.due)<0),soon=open.filter(m=>m.due&&dateDistanceFromToday(m.due)>=0&&dateDistanceFromToday(m.due)<=7),deadlineDays=project.deadline?dateDistanceFromToday(project.deadline):null;let level='stable',reasons=[],action='';if(late.length){level='high';reasons.push(fa(late.length)+' نقطهٔ عطف از مهلت خود عبور کرده');action='برای هر مرحلهٔ عقب‌افتاده، مانع اصلی و کوچک‌ترین اقدام قابل انجام امروز را مشخص کن.'}if(deadlineDays!==null&&deadlineDays<0&&open.length){level='high';reasons.push('مهلت نهایی پروژه گذشته و '+fa(open.length)+' مرحله باز است');action='مهلت واقع‌بینانهٔ تازه تعیین کن و مراحل باقی‌مانده را بازبرآورد کن.'}else if(level!=='high'&&deadlineDays!==null&&deadlineDays<=7&&open.length){level='medium';reasons.push('مهلت نهایی تا '+fa(deadlineDays)+' روز دیگر است و '+fa(open.length)+' مرحله باقی مانده');action='مراحل باقی‌مانده را اولویت‌بندی کن و برای این هفته زمان مشخص رزرو کن.'}if(level!=='high'&&soon.length){level='medium';reasons.push(fa(soon.length)+' نقطهٔ عطف در ۷ روز آینده سررسید می‌شود');action='مرحلهٔ نزدیک را به اقدام‌های کوچک روزانه تقسیم کن.'}if(level==='stable'&&!milestones.length&&deadlineDays!==null&&deadlineDays<=14){level='medium';reasons.push('مهلت نزدیک است اما هنوز نقطهٔ عطفی تعریف نشده');action='همین امروز دست‌کم سه نقطهٔ عطف قابل سنجش تعریف کن.'}if(level==='stable'&&open.length&&!project.deadline&&!milestones.some(m=>m.due)){level='unknown';action='برای تشخیص خطر تأخیر، مهلت پروژه یا نقاط عطف را ثبت کن.'}if(level==='stable'&&!milestones.length){if(!action)action='برای قابل ارزیابی شدن پیشرفت، پروژه را به چند نقطهٔ عطف تقسیم کن.'}if(level==='stable'&&milestones.length&&open.length===0){reasons.push('تمام نقاط عطف ثبت‌شده تکمیل شده‌اند');action='نتیجهٔ پروژه را بازبینی و در صورت نیاز پروژه را ببند.'}return {level,reasons,action,open:open.length,late:late.length,soon:soon.length,deadlineDays}}
 function renderProjectRisk(){const root=document.getElementById('projectRiskInsights');if(!root)return;const projects=Array.isArray(state.projects)?state.projects:[];if(!projects.length){root.innerHTML='<div class="empty">برای دریافت هشدار، ابتدا یک پروژه ثبت کن.</div>';return}const assessed=projects.map(p=>({project:p,risk:assessProjectRisk(p)})),high=assessed.filter(x=>x.risk.level==='high'),medium=assessed.filter(x=>x.risk.level==='medium'),unknown=assessed.filter(x=>!x.project.deadline&&!(x.project.milestones||[]).some(m=>m.due));let html='<div class="kpis"><div class="kpi"><span class="muted small">نیازمند اقدام فوری</span><b>'+fa(high.length)+'</b></div><div class="kpi"><span class="muted small">در معرض تأخیر</span><b>'+fa(medium.length)+'</b></div><div class="kpi"><span class="muted small">بدون مهلت قابل سنجش</span><b>'+fa(unknown.length)+'</b></div></div>';html+=assessed.map(({project:p,risk:r})=>{const label=r.level==='high'?'خطر بالا':r.level==='medium'?'نیازمند توجه':'وضعیت پایدار/داده ناکافی',color=r.level==='high'?'#ff7187':r.level==='medium'?'#f3c76b':r.level==='unknown'?'#a9a5bd':'#57d6a0';return '<div class="goal"><div class="goalmeta"><b>'+esc(p.title)+'</b><span class="pill" style="color:'+color+'">'+label+'</span></div><div class="muted small">'+(r.reasons.length?r.reasons.map(esc).join(' · '):'مهلت نزدیک یا مرحلهٔ عقب‌افتاده‌ای شناسایی نشد.')+'</div><p class="small">'+esc(r.action)+'</p></div>'}).join('');root.innerHTML=html+'<p class="muted small">این هشدارها بر پایهٔ تاریخ‌های ثبت‌شده و مراحل باز هستند؛ نبود هشدار به معنی تضمین تحویل به‌موقع نیست. پروژه‌های بدون مهلت یا تاریخ مرحله، قابلیت ارزیابی محدودی دارند.</p>'}
 function renderProjects(){const list=document.getElementById('projectList');if(!list)return;const projects=state.projects||[];projectSummary.textContent=fa(projects.length)+' پروژه';list.innerHTML=projects.map(p=>{const ms=p.milestones||[],done=ms.filter(m=>m.done).length,rate=pct(done,ms.length),risk=assessProjectRisk(p),riskLabel=risk.level==='high'?'خطر تأخیر بالا':risk.level==='medium'?'نیازمند توجه':risk.level==='unknown'?'مهلت مشخص نشده':'وضعیت پایدار';return '<article class="project-card" data-project-card="'+esc(p.id)+'"><div class="project-head"><div><div class="project-title">'+esc(p.title)+'</div><div class="project-description">'+esc(p.description||'بدون توضیح')+'</div></div><button class="muted small" data-project-delete="'+esc(p.id)+'">حذف پروژه</button></div><div class="row"><span class="muted small">'+fa(done)+' از '+fa(ms.length)+' نقطهٔ عطف · '+(ms.length?fa(rate)+'٪':'بدون مرحله')+'</span><span class="pill">'+riskLabel+'</span><span class="muted small">'+(p.deadline?'مهلت: '+new Date(p.deadline+'T12:00:00').toLocaleDateString('fa-IR'):'بدون مهلت')+'</span></div><div class="project-progress"><i style="width:'+rate+'%"></i></div><div class="muted small">'+esc(risk.action)+'</div><div class="milestone-list">'+(ms.map(m=>'<div class="milestone '+(m.done?'done':'')+'"><input type="checkbox" data-milestone-toggle="'+esc(m.id)+'" data-project-id="'+esc(p.id)+'" '+(m.done?'checked':'')+'><span>'+esc(m.title)+'</span>'+(m.due?'<small>'+new Date(m.due+'T12:00:00').toLocaleDateString('fa-IR',{day:'numeric',month:'short'})+'</small>':'')+'<button class="muted small" data-milestone-delete="'+esc(m.id)+'" data-project-id="'+esc(p.id)+'">×</button></div>').join('')||'<div class="priority-empty">هنوز نقطهٔ عطفی ثبت نشده است.</div>')+'</div><form class="milestone-add" data-milestone-form="'+esc(p.id)+'"><input class="field" name="milestoneTitle" maxlength="100" required placeholder="مرحلهٔ بعدی پروژه"><input class="field" name="milestoneDue" type="date" aria-label="مهلت مرحله"><button class="btn" type="submit">افزودن</button></form></article>'}).join('')||'<div class="empty">هنوز پروژه‌ای ثبت نشده است. اولین پروژه را از فرم کناری بساز.</div>';renderProjectRisk()}
@@ -256,7 +227,7 @@ document.getElementById('goalForm').addEventListener('submit',e=>{e.preventDefau
 function logGoal(id){let g=state.goals.find(x=>x.id===id);if(!g)return;let v=prompt('مقدار فعلی جدید را وارد کن: ',g.current);if(v===null||v.trim()===''||!Number.isFinite(Number(v)))return;g.current=Number(v);g.logs??=[];const entry={date:todayISO(),value:g.current};const sameDay=g.logs.findIndex(x=>x.date===entry.date);if(sameDay>=0)g.logs[sameDay]=entry;else g.logs.push(entry);g.logs.sort((a,b)=>a.date.localeCompare(b.date));save()}
 function deleteGoal(id){if(confirm('این هدف حذف شود؟')){state.goals=state.goals.filter(g=>g.id!==id);save()}}
 function goalProgress(g){const start=Number(g.logs?.[0]?.value??0),target=Number(g.target),current=Number(g.current);if(!Number.isFinite(target)||!Number.isFinite(current)||target===start)return current===target?100:0;return Math.max(0,Math.min(100,Math.round((current-start)/(target-start)*100)))}
-function editGoal(id){const g=state.goals.find(x=>x.id===id);if(!g)return;const target=prompt('مقدار هدف جدید:',String(g.target));if(target===null)return;if(target.trim()===''||!Number.isFinite(Number(target))){alert('مقدار هدف معتبر نیست.');return}const date=prompt('تاریخ هدف (YYYY-MM-DD)؛ برای حذف تاریخ خالی بگذار:',g.date||'');if(date===null)return;if(date.trim()&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(date.trim())){alert('تاریخ باید به شکل سال-ماه-روز باشد.');return}g.target=Number(target);g.date=date.trim();save()}
+function editGoal(id){const g=state.goals.find(x=>x.id===id);if(!g)return;const target=prompt('مقدار هدف جدید:',String(g.target));if(target===null)return;if(target.trim()===''||!Number.isFinite(Number(target))){alert('مقدار هدف معتبر نیست.');return}const date=prompt('تاریخ هدف (YYYY-MM-DD)؛ برای حذف تاریخ خالی بگذار:',g.date||'');if(date===null)return;if(date.trim()&&safeDate(date.trim())!==date.trim()){alert('تاریخ باید یک تاریخ واقعی به شکل سال-ماه-روز باشد.');return}g.target=Number(target);g.date=date.trim();save()}
 function renderGoals(){
 const list=document.getElementById('goalList');if(!list)return;
 list.innerHTML=state.goals.map(g=>{const progress=goalProgress(g),steps=Array.isArray(g.milestones)?g.milestones:[],done=steps.filter(x=>x.done).length,status=progress>=100?'completed':g.status==='paused'?'paused':'active',statusText=status==='completed'?'تکمیل‌شده':status==='paused'?'متوقف‌شده':'در حال اجرا',priority={high:'بالا',normal:'معمولی',low:'پایین'}[g.priority]||'معمولی',deadline=g.date?new Date(g.date+'T12:00:00').toLocaleDateString('fa-IR'):'بدون مهلت';
@@ -463,9 +434,56 @@ async function checkDueReminders(){if(nativeBridgeAvailable())return;if(!('Notif
 function scheduleReminder(){if(reminderTimer){clearInterval(reminderTimer);reminderTimer=null}if(nativeBridgeAvailable()){syncNativeReminders();if(notifyState)notifyState.textContent='یادآوری‌ها توسط زمان‌بند بومی اندروید مدیریت می‌شوند؛ اعلان تکراری مرورگر غیرفعال است.';return}checkDueReminders();reminderTimer=setInterval(checkDueReminders,15000)}
 enableNotify.onclick=async()=>{if(nativeBridgeAvailable()){notifyState.textContent='اعلان بومی فعال است؛ یادآوری‌ها حتی پس از بستن برنامه زمان‌بندی می‌شوند. برای آزمایش، دکمه آزمایش اعلان را بزن.';syncNativeReminders();return}if(!('Notification'in window)){notifyState.textContent='این مرورگر اعلان را پشتیبانی نمی‌کند.';return}let p=await Notification.requestPermission();notifyState.textContent=p==='granted'?'اجازه اعلان فعال شد. برای یادآوری زمان‌دار، برنامه باید باز بماند.':'اجازه اعلان داده نشد.';scheduleReminder()};
 testNotify.onclick=()=>{if(!postNativeMessage('testNotification'))notify('مسیر','اعلان آزمایشی؛ یک قدم جلوتر.')};
-exportData.onclick=()=>{let blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='masir-backup-'+todayISO()+'.json';a.click();URL.revokeObjectURL(a.href)};
-importFile.onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;try{if(f.size>5*1024*1024)throw Error('oversized');const raw=JSON.parse(await f.text());if(!raw||typeof raw!=='object'||Array.isArray(raw)||!raw.tasks||typeof raw.tasks!=='object'||Array.isArray(raw.tasks)||!Array.isArray(raw.goals))throw Error('invalid');if(confirm('اطلاعات فعلی با پشتیبان جایگزین شود؟')){const previous=state;state=normalizeData(raw);if(save())alert('بازیابی انجام شد.');else{state=previous;render()}}}catch(err){alert('فایل پشتیبان معتبر نیست یا حجم آن بیش از حد مجاز است.')}finally{e.target.value=''}};
-clearData.onclick=()=>{if(confirm('تمام هدف‌ها، برنامه‌ها و ژورنال‌ها برای همیشه از این مرورگر حذف شوند؟')){state=fresh();save()}};
+document.getElementById('exportPreImportBackup').onclick=()=>{
+ const result=storagePersistence.getSnapshot(),previous=result.ok?result.raw:null;
+ if(!result.ok){alert('خواندن نسخه پشتیبان داخلی ممکن نیست.');return}
+ if(previous===null){alert('نسخه پشتیبان داخلی قبلی وجود ندارد.');return}
+ const blob=new Blob([previous],{type:'application/json'}),a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);a.download='masir-pre-import-backup-'+todayISO()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+
+ document.getElementById('restorePreImportBackup').onclick=()=>{
+  const snapshot=storagePersistence.getSnapshot();
+  if(!snapshot.ok){alert('خواندن نسخه پشتیبان داخلی ممکن نیست.');return}
+  if(snapshot.raw===null){alert('نسخه پشتیبان داخلی قبلی وجود ندارد.');return}
+  if(!confirm('نسخه قبلی جایگزین اطلاعات فعلی شود؟ ابتدا وضعیت فعلی برای امکان بازگشت نگهداری می‌شود.'))return;
+  const result=storagePersistence.restoreSnapshot(state);
+  if(!result.ok){
+   if(result.stage==='invalid-snapshot')alert('نسخه داخلی قابل بازیابی نیست؛ احتمالاً داده خام خراب است. ابتدا از آن خروجی بگیر.');
+   else if(result.rollbackFailed)alert('بازگردانی و بازگشت خودکار هر دو با خطا روبه‌رو شدند. نسخه‌های داخلی را حذف نکن و برنامه را پاک نکن.');
+   else alert('بازگردانی انجام نشد؛ اطلاعات فعلی حفظ شد. فضای ذخیره‌سازی را بررسی کن.');
+   return;
+  }
+  state=result.data;storageRecoveryRequired=false;recoveryRawData=null;render();syncNativeReminders();
+  alert('نسخه قبلی با موفقیت بازگردانی شد. اطلاعاتی که پیش از بازگردانی فعال بود، اکنون به‌عنوان نسخه قبلی نگهداری می‌شود.');
+ };exportData.onclick=()=>{
+ const recoveryPayload=storagePersistence.getRecoveryPayload(storageRecoveryRequired,recoveryRawData);
+ if(storageRecoveryRequired&&recoveryPayload===null){alert('مرورگر اجازه خواندن داده خام را نداد؛ هیچ فایل پشتیبان جایگزینی ساخته نشد تا اطلاعات خالی با داده واقعی اشتباه نشود. داده‌های برنامه را پاک نکن.');return}
+ const payload=storageRecoveryRequired?recoveryPayload:JSON.stringify(state,null,2);
+ const filename=storageRecoveryRequired?'masir-recovery-raw-'+todayISO()+'.json':'masir-backup-'+todayISO()+'.json';
+ const blob=new Blob([payload],{type:'application/json'}),a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+importFile.onchange=async e=>{
+ const f=e.target.files&&e.target.files[0];if(!f)return;
+ try{
+  if(f.size>5*1024*1024)throw Error('oversized');
+  const rawText=await f.text(),checked=storagePersistence.parseImport(rawText);
+  if(!checked.ok)throw checked.error||Error('invalid');
+  if(!confirm('اطلاعات فعلی با پشتیبان جایگزین شود؟ ابتدا یک نسخه پشتیبان داخلی از داده فعلی یا داده خام خراب نگهداری می‌شود.'))return;
+  const result=storagePersistence.importJSON(rawText,state);
+  if(!result.ok){
+   if(result.stage==='snapshot')alert('نسخه پشتیبان داخلی ساخته نشد؛ بازیابی انجام نشد و داده فعلی دست‌نخورده ماند.');
+   else if(result.rollbackFailed)alert('ذخیره پشتیبان جدید شکست خورد و بازگردانی خودکار نیز موفق نشد. نسخه قبلی در پشتیبان داخلی نگهداری شده؛ فعلاً برنامه را پاک نکن و ابتدا پشتیبان داخلی را صادر کن.');
+   else alert('بازیابی ذخیره نشد؛ داده قبلی حفظ یا بازگردانی شد. فضای ذخیره‌سازی را بررسی کن.');
+   return;
+  }
+  state=result.data;storageRecoveryRequired=false;recoveryRawData=null;render();syncNativeReminders();
+  alert('بازیابی انجام شد. نسخه قبلی در پشتیبان داخلی پیش از بازیابی نگهداری شد.');
+ }catch(err){alert('فایل پشتیبان معتبر نیست یا حجم آن بیش از حد مجاز است.')}
+ finally{e.target.value=''}
+};
+clearData.onclick=()=>{if(!confirm('تمام هدف‌ها، برنامه‌ها و ژورنال‌ها و نسخه پشتیبان داخلی قبلی برای همیشه از این مرورگر حذف شوند؟ این کار داده ذخیره‌شده خراب را نیز جایگزین می‌کند.'))return;const result=storagePersistence.resetData();if(!result.ok){alert('پاک‌سازی کامل نشد. هیچ مرحله بعدی اجرا نشد؛ داده‌های باقی‌مانده حفظ شده‌اند. خطا در حذف یا بررسی کلید: '+result.key);return;}storageRecoveryRequired=false;recoveryRawData=null;state=fresh();save();};
 function syncNativeReminders(){if(!nativeBridgeAvailable())return;try{const out=[];for(const [day,items] of Object.entries(state.tasks||{})){for(const t of items||[]){if(t.done||!t.time||!/^\d{4}-\d{2}-\d{2}$/.test(day))continue;const [y,m,d]=day.split('-').map(Number),[hh,mm]=t.time.split(':').map(Number),when=new Date(y,m-1,d,hh,mm,0,0).getTime();if(when>Date.now())out.push({id:String(t.id),title:String(t.title||'یادآوری مسیر').slice(0,90),when});}}postNativeMessage('syncReminders',out);}catch(e){if(notifyState)notifyState.textContent='زمان‌بندی یادآوری بومی با خطا روبه‌رو شد.'}}
 
 let focusInterval=null,focusActive=null;
