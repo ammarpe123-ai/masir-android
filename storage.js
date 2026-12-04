@@ -9,7 +9,16 @@
     function fresh(){return {schemaVersion:7,tasks:{},goals:[],habits:[],projects:[],journals:{},history:{},focusSessions:[],focusActive:null,growthDismissed:[],created:todayISO()}}
     function safeText(value,max,fallback=''){return typeof value==='string'?value.slice(0,max):fallback}
     function safeId(value){return typeof value==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(value)?value:crypto.randomUUID()}
-    function safeDate(value,fallback=''){return typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)?value:fallback}
+    function safeDate(value,fallback=''){
+      if(typeof value!=='string')return fallback;
+      const match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+      if(!match)return fallback;
+      const year=Number(match[1]),month=Number(match[2]),day=Number(match[3]);
+      if(year<1||month<1||month>12)return fallback;
+      const leap=year%4===0&&(year%100!==0||year%400===0);
+      const days=[31,leap?29:28,31,30,31,30,31,31,30,31,30,31];
+      return day>=1&&day<=days[month-1]?value:fallback;
+    }
     function safeNumber(value,fallback=0,min=-1000000000,max=1000000000){const n=Number(value);return Number.isFinite(n)?Math.max(min,Math.min(max,n)):fallback}
     function hasNormalizationLoss(raw, normalized) {
       if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false;
@@ -22,14 +31,14 @@
         if (!isObject(raw.tasks)) return true;
         const keptDays = normalized.tasks;
         for (const day of Object.keys(raw.tasks)) {
-          if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !Array.isArray(raw.tasks[day])) return true;
+          if (safeDate(day) !== day || !Array.isArray(raw.tasks[day])) return true;
           if (!Object.prototype.hasOwnProperty.call(keptDays, day) || keptDays[day].length < raw.tasks[day].length) return true;
         }
       }
       if (raw.journals !== undefined) {
         if (!isObject(raw.journals)) return true;
         for (const [day, value] of Object.entries(raw.journals)) {
-          if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || typeof value !== 'string' || !Object.prototype.hasOwnProperty.call(normalized.journals, day)) return true;
+          if (safeDate(day) !== day || typeof value !== 'string' || !Object.prototype.hasOwnProperty.call(normalized.journals, day)) return true;
         }
         if (Object.keys(raw.journals).length > Object.keys(normalized.journals).length) return true;
       }
