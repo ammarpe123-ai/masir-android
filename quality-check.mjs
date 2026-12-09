@@ -532,3 +532,11 @@ const cleanNormalized = normalizeData({
 assert.equal(cleanNormalized.__masirQuarantineV1, undefined,
   'clean schema 7 data must not receive an unnecessary raw duplicate');
 console.log('PASS: invalid and over-limit data is preserved in a stable raw quarantine payload');
+
+const reminderScheduler = fs.readFileSync('ReminderScheduler.java', 'utf8');
+assert.ok(reminderScheduler.includes('!incomingIds.add(id)'), 'duplicate reminder IDs must be rejected before changing alarms');
+assert.ok(reminderScheduler.includes('if (!scheduleOne(app, alarms, reminder))'), 'new reminder alarms must be staged with checked failures');
+assert.ok(reminderScheduler.includes('restorePrevious(app, alarms, previous, incomingIds)'), 'failed synchronization must restore the previous alarm set');
+assert.ok(reminderScheduler.indexOf('for (Reminder reminder : future)') < reminderScheduler.indexOf('for (Reminder old : previous)'), 'old alarms must not be cancelled before replacement alarms are staged');
+assert.ok(reminderScheduler.includes('.commit()'), 'reminder metadata must be persisted synchronously before sync reports completion');
+console.log('PASS: native reminder synchronization stages replacements and preserves the prior schedule on failure');
