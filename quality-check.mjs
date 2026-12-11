@@ -32,6 +32,61 @@ assert.ok(html.indexOf('src="storage.js"') < html.indexOf('src="app-core.js"'),
   'storage and application core must load before inline application code');
 console.log('PASS: extracted application core utilities preserve behavior and load order');
 
+// Goal forecast: a value that passes the target must read as reached, not as a
+// trend moving away from the goal. The math lives in app-core.js so it is testable.
+const forecast = coreWindow.MasirCore.goalForecastModel;
+assert.equal(typeof forecast, 'function', 'goalForecastModel must be exposed by MasirCore');
+const fit = coreWindow.MasirCore.regression([{ day: 0, value: 0 }, { day: 10, value: 20 }]);
+assert.equal(fit.slope, 2);
+assert.equal(fit.r2, 1);
+assert.equal(forecast([
+  { date: '2026-01-01', value: 20 },
+  { date: '2026-01-10', value: 60 },
+  { date: '2026-01-20', value: 120 }
+], 100).status, 'reached', 'an increasing goal that passed its target must be reported as reached');
+assert.equal(forecast([
+  { date: '2026-01-01', value: 100 },
+  { date: '2026-01-10', value: 85 },
+  { date: '2026-01-20', value: 60 }
+], 70).status, 'reached', 'a decreasing goal that passed below its target must be reported as reached');
+assert.equal(forecast([
+  { date: '2026-01-01', value: 20 },
+  { date: '2026-01-10', value: 60 },
+  { date: '2026-01-20', value: 100 }
+], 100).status, 'reached', 'a goal that exactly reaches its target must be reported as reached');
+const inProgress = forecast([
+  { date: '2026-01-01', value: 0 },
+  { date: '2026-01-10', value: 20 },
+  { date: '2026-01-20', value: 40 }
+], 100);
+assert.equal(inProgress.status, 'projected');
+assert.ok(inProgress.slope > 0, 'an in-progress increasing goal must have a positive slope');
+assert.ok(inProgress.days && inProgress.days.current > 0, 'an in-progress forecast must produce an arrival estimate');
+assert.equal(forecast([
+  { date: '2026-01-01', value: 60 },
+  { date: '2026-01-10', value: 40 },
+  { date: '2026-01-20', value: 20 }
+], 100).status, 'no-trend', 'a trend moving away from the target must be reported as no-trend');
+const tooFew = forecast([{ date: '2026-01-01', value: 1 }, { date: '2026-01-10', value: 2 }], 10);
+assert.equal(tooFew.status, 'insufficient');
+assert.equal(tooFew.count, 2);
+assert.equal(forecast([
+  { date: '2026-01-01', value: 1 },
+  { date: '2026-01-03', value: 2 },
+  { date: '2026-01-06', value: 3 }
+], 10).status, 'short-span', 'forecasts spanning less than 7 days must be rejected');
+assert.equal(forecast([
+  { date: '2026-01-01', value: 10 },
+  { date: '2026-01-05', value: 20 },
+  { date: '2026-01-05', value: 25 },
+  { date: '2026-01-12', value: 40 },
+  { date: 'not-a-date', value: 999 },
+  { date: '2026-01-15', value: 'nope' }
+], 100).count, 3, 'duplicate dates collapse to one point and invalid logs are ignored');
+assert.ok(html.includes('goalForecastModel'), 'the UI must delegate forecast math to the shared core model');
+assert.ok(!html.includes('function regression(points){'), 'forecast regression must live in app-core.js, not index.html');
+console.log('PASS: goal forecast reports overshoot as reached and preserves status behavior');
+
 
 for (const directive of ["Content-Security-Policy", "connect-src 'none'", "frame-src 'none'", "object-src 'none'"]) {
   assert.ok(html.includes(directive), 'Missing CSP directive: ' + directive);
@@ -532,3 +587,11 @@ const cleanNormalized = normalizeData({
 assert.equal(cleanNormalized.__masirQuarantineV1, undefined,
   'clean schema 7 data must not receive an unnecessary raw duplicate');
 console.log('PASS: invalid and over-limit data is preserved in a stable raw quarantine payload');
+
+const reminderScheduler = fs.readFileSync('ReminderScheduler.java', 'utf8');
+assert.ok(reminderScheduler.includes('!incomingIds.add(id)'), 'duplicate reminder IDs must be rejected before changing alarms');
+assert.ok(reminderScheduler.includes('if (!scheduleOne(app, alarms, reminder))'), 'new reminder alarms must be staged with checked failures');
+assert.ok(reminderScheduler.includes('restorePrevious(app, alarms, previous, incomingIds)'), 'failed synchronization must restore the previous alarm set');
+assert.ok(reminderScheduler.indexOf('for (Reminder reminder : future)') < reminderScheduler.indexOf('for (Reminder old : previous)'), 'old alarms must not be cancelled before replacement alarms are staged');
+assert.ok(reminderScheduler.includes('.commit()'), 'reminder metadata must be persisted synchronously before sync reports completion');
+console.log('PASS: native reminder synchronization stages replacements and preserves the prior schedule on failure');

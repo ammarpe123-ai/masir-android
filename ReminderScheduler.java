@@ -12,7 +12,9 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public final class ReminderScheduler {
     private static final String TAG = "MasirReminders";
@@ -28,6 +30,7 @@ public final class ReminderScheduler {
         }
 
         final List<Reminder> reminders = new ArrayList<>();
+        final Set<String> incomingIds = new HashSet<>();
         try {
             JSONArray input = new JSONArray(json);
             if (input.length() > 500) throw new IllegalArgumentException("Too many reminders");
@@ -40,8 +43,8 @@ public final class ReminderScheduler {
                 String title = item.optString("title", "یادآوری مسیر").trim();
                 long when = item.optLong("when", 0L);
 
-                if (id.isEmpty() || id.length() > 160 || when <= 0L) {
-                    throw new IllegalArgumentException("Invalid reminder fields at index " + i);
+                if (id.isEmpty() || id.length() > 160 || when <= 0L || !incomingIds.add(id)) {
+                    throw new IllegalArgumentException("Invalid or duplicate reminder fields at index " + i);
                 }
                 reminders.add(new Reminder(id, title.isEmpty() ? "یادآوری مسیر" : title, when));
             }
@@ -58,53 +61,96 @@ public final class ReminderScheduler {
         }
 
         android.content.SharedPreferences prefs = app.getSharedPreferences(PREF, Context.MODE_PRIVATE);
-        JSONArray previous;
+        JSONArray previousJson;
+        final List<Reminder> previous = new ArrayList<>();
         try {
-            previous = new JSONArray(prefs.getString("items", "[]"));
+            previousJson = new JSONArray(prefs.getString("items", "[]"));
+            for (int i = 0; i < previousJson.length(); i++) {
+                JSONObject item = previousJson.optJSONObject(i);
+                if (item == null) continue;
+                String id = item.optString("id", "").trim();
+                long when = item.optLong("when", 0L);
+                if (!id.isEmpty() && id.length() <= 160 && when > 0L) {
+                    previous.add(new Reminder(id, item.optString("title", "یادآوری مسیر"), when));
+                }
+            }
         } catch (Exception error) {
             Log.e(TAG, "Stored reminder data is corrupt; refusing destructive sync", error);
             return;
         }
 
-        // Cancel both the original v1.3 PendingIntent identity and the collision-safe identity.
-        for (int i = 0; i < previous.length(); i++) {
-            JSONObject old = previous.optJSONObject(i);
-            if (old == null) continue;
-            String id = old.optString("id", "");
-            if (id.isEmpty()) continue;
-            cancelPendingIntent(app, alarms, id, false);
-            cancelPendingIntent(app, alarms, id, true);
-        }
-
-        JSONArray saved = new JSONArray();
         long now = System.currentTimeMillis();
+        JSONArray saved = new JSONArray();
+        List<Reminder> future = new ArrayList<>();
         for (Reminder reminder : reminders) {
+            if (reminder.when <= now) continue;
             JSONObject item = new JSONObject();
             try {
                 item.put("id", reminder.id);
                 item.put("title", reminder.title);
                 item.put("when", reminder.when);
                 saved.put(item);
+                future.add(reminder);
             } catch (Exception error) {
-                Log.e(TAG, "Could not serialize validated reminder", error);
+                Log.e(TAG, "Could not serialize validated reminder; existing schedule preserved", error);
                 return;
-            }
-
-            if (reminder.when <= now) continue;
-            Intent intent = reminderIntent(app, reminder.id, reminder.title, true);
-            PendingIntent pending = PendingIntent.getBroadcast(app, reminder.id.hashCode(), intent, FLAGS);
-            try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, reminder.when, pending);
-                } else {
-                    alarms.set(AlarmManager.RTC_WAKEUP, reminder.when, pending);
-                }
-            } catch (SecurityException | IllegalStateException error) {
-                Log.e(TAG, "Could not schedule reminder " + reminder.id, error);
             }
         }
 
-        prefs.edit().putString("items", saved.toString()).apply();
+        // Stage the replacement alarms first. If any operation fails, restore the old set.
+        for (Reminder reminder : future) {
+            if (!scheduleOne(app, alarms, reminder)) {
+                restorePrevious(app, alarms, previous, incomingIds);
+                return;
+            }
+        }
+
+        // The old legacy PendingIntent identity is no longer used. Keep the new identity
+        // for IDs that remain in the replacement set; cancel removed IDs completely.
+        for (Reminder old : previous) {
+            cancelPendingIntent(app, alarms, old.id, false);
+            if (!incomingIds.contains(old.id)) {
+                cancelPendingIntent(app, alarms, old.id, true);
+            }
+        }
+
+        if (!prefs.edit().putString("items", saved.toString()).commit()) {
+            Log.e(TAG, "Could not persist reminder set; restoring previous alarms");
+            restorePrevious(app, alarms, previous, incomingIds);
+        }
+    }
+
+    private static boolean scheduleOne(Context context, AlarmManager alarms, Reminder reminder) {
+        Intent intent = reminderIntent(context, reminder.id, reminder.title, true);
+        PendingIntent pending = PendingIntent.getBroadcast(context, reminder.id.hashCode(), intent, FLAGS);
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, reminder.when, pending);
+            } else {
+                alarms.set(AlarmManager.RTC_WAKEUP, reminder.when, pending);
+            }
+            return true;
+        } catch (SecurityException | IllegalStateException error) {
+            Log.e(TAG, "Could not schedule reminder " + reminder.id, error);
+            return false;
+        }
+    }
+
+    private static void restorePrevious(Context context, AlarmManager alarms,
+                                        List<Reminder> previous, Set<String> incomingIds) {
+        Set<String> previousIds = new HashSet<>();
+        long now = System.currentTimeMillis();
+        for (Reminder reminder : previous) {
+            previousIds.add(reminder.id);
+            if (reminder.when > now && !scheduleOne(context, alarms, reminder)) {
+                Log.e(TAG, "Could not restore previous reminder " + reminder.id);
+            }
+        }
+        for (String id : incomingIds) {
+            if (!previousIds.contains(id)) {
+                cancelPendingIntent(context, alarms, id, true);
+            }
+        }
     }
 
     private static void cancelPendingIntent(Context context, AlarmManager alarms, String id, boolean uniqueData) {
